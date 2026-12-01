@@ -3,205 +3,415 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Редирект-ссылки</title>
 <style>
   :root{
-    --bg:#0e0c14; --panel:#17141f; --panel-2:#1d1928; --line:#2a2438;
-    --text:#eae6f5; --muted:#8d86a3; --accent:#8b5cf6; --accent-2:#6d3ff0;
-    --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    color-scheme:dark;
+    --bg:#0b0912;
+    --bar:rgba(11,9,18,.82);
+    --surface:#141020;
+    --surface-2:#1a1527;
+    --surface-3:#221b32;
+    --line:#292238;
+    --line-2:#3a3152;
+    --text:#f2eefb;
+    --muted:#9c94b2;
+    --faint:#706888;
+    --accent:#a78bfa;
+    --accent-2:#7c3aed;
+    --accent-soft:rgba(167,139,250,.14);
+    --ok:#4ade80;
+    --warn:#fbbf24;
+    --bad:#fb7185;
+    --shadow:0 26px 60px -34px rgba(0,0,0,.95);
+    --glow-1:rgba(124,58,237,.20);
+    --glow-2:rgba(56,189,248,.10);
   }
   *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
   body{
-    margin:0; background:radial-gradient(1200px 600px at 20% -10%,#241b3a 0%,transparent 60%),var(--bg);
-    color:var(--text); font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif; min-height:100vh;
+    margin:0;min-height:100vh;color:var(--text);
+    font:15px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(900px 540px at 10% -10%,var(--glow-1),transparent 62%),
+      radial-gradient(760px 440px at 96% 0%,var(--glow-2),transparent 58%),
+      var(--bg);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
   }
-  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 64px}
-  header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
-  .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),#4c1d95);
-    display:grid;place-items:center;font-weight:700;font-size:18px;box-shadow:0 6px 20px rgba(139,92,246,.35)}
-  h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px}
-  header p{margin:0;color:var(--muted);font-size:12.5px}
-  .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(52,211,153,.12);
-    color:var(--ok);border:1px solid rgba(52,211,153,.25);margin-left:auto}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
-  .panel + .panel{margin-top:18px}
-  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-  .panel-head h2{font-size:13px;margin:0;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
-  textarea{
-    width:100%;min-height:120px;resize:vertical;background:var(--panel-2);color:var(--text);
-    border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:13.5px/1.6 ui-monospace,Consolas,monospace;
-    outline:none;transition:border-color .15s
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    background:var(--bar);
+    backdrop-filter:blur(14px) saturate(140%);
+    -webkit-backdrop-filter:blur(14px) saturate(140%);
+    border-bottom:1px solid var(--line);
   }
-  textarea:focus{border-color:var(--accent)}
-  .row{display:flex;align-items:flex-end;gap:14px;margin-top:14px;flex-wrap:wrap}
-  .field{display:flex;flex-direction:column;gap:6px}
-  .field label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-  input[type=number], input[type=text]{
-    background:var(--panel-2);color:var(--text);border:1px solid var(--line);
-    border-radius:10px;padding:9px 12px;font:14px ui-monospace,Consolas,monospace;outline:none
+  .topbar-inner{
+    max-width:1180px;margin:0 auto;padding:14px 20px;
+    display:flex;align-items:center;gap:14px;
   }
-  input[type=number]{width:96px}
-  input[type=text]{width:180px}
-  input[type=number]:focus, input[type=text]:focus{border-color:var(--accent)}
-  input:disabled{opacity:.45;cursor:not-allowed}
-  .grow{flex:1}
-  button{
-    font:600 14px "Segoe UI",system-ui,sans-serif;cursor:pointer;border-radius:11px;border:1px solid var(--line);
-    background:var(--panel-2);color:var(--text);padding:10px 16px;transition:.15s
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{
+    width:40px;height:40px;flex:none;border-radius:12px;
+    display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    box-shadow:0 10px 26px -12px var(--accent-2);
   }
-  button:hover{border-color:#3d3554;background:#221d2f}
-  button.primary{
-    background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent;
-    box-shadow:0 8px 24px rgba(109,63,240,.35);padding:11px 20px
+  .logo svg{width:20px;height:20px}
+  .brand-text{min-width:0}
+  h1{font-size:16px;line-height:1.2;margin:0;font-weight:650;letter-spacing:.1px}
+  .brand-text p{margin:2px 0 0;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .badge{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:11.5px;font-weight:600;letter-spacing:.03em;
+    padding:5px 10px;border-radius:999px;
+    color:var(--ok);background:rgba(74,222,128,.10);
+    border:1px solid rgba(74,222,128,.25);
   }
-  button.primary:hover{filter:brightness(1.08)}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:16px}
-  .card{display:flex;align-items:center;gap:10px;background:var(--panel-2);border:1px solid var(--line);
-    border-radius:14px;padding:11px 12px;text-align:left;cursor:pointer;transition:.15s}
-  .card:hover:not(:disabled){border-color:#3d3554;background:#221d2f}
-  .card.on{border-color:var(--accent);background:#1b1628;box-shadow:0 0 0 1px var(--accent),0 10px 26px rgba(139,92,246,.22)}
-  .card:disabled{opacity:.5;cursor:not-allowed}
-  .card .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
-    background:#241d35;font-size:16px;flex:none}
-  .card b{display:block;font-size:13.5px;font-weight:600}
-  .card i{display:flex;align-items:center;gap:6px;font-style:normal;font-size:11px;color:var(--muted);margin-top:2px}
+  .badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(74,222,128,.15)}
+
+  .app{max-width:1180px;margin:0 auto;padding:22px 20px 72px}
+  .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px;align-items:start}
+  [hidden]{display:none!important}
+
+  .panel{
+    position:relative;background:var(--surface);
+    border:1px solid var(--line);border-radius:18px;padding:20px;
+    box-shadow:var(--shadow);
+  }
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;min-height:28px}
+  .panel-head h2{
+    display:flex;align-items:center;gap:9px;margin:0;
+    font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  }
+  .step{
+    display:inline-grid;place-items:center;width:22px;height:22px;flex:none;
+    border-radius:7px;background:var(--accent-soft);color:var(--accent);
+    border:1px solid var(--line-2);font-size:11px;letter-spacing:0;
+  }
+  .count{color:var(--faint);font-weight:600;letter-spacing:0}
+  .head-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+  .card{
+    display:flex;align-items:center;gap:11px;padding:12px;text-align:left;
+    border:1px solid var(--line);border-radius:14px;background:var(--surface-2);color:var(--text);
+    font:inherit;cursor:pointer;transition:transform .15s,border-color .15s,background .15s,box-shadow .15s;
+  }
+  .card:hover:not(:disabled){transform:translateY(-1px);border-color:var(--line-2);background:var(--surface-3)}
+  .card.on{
+    border-color:var(--accent);background:linear-gradient(180deg,var(--accent-soft),transparent 120%);
+    box-shadow:0 0 0 1px var(--accent),0 14px 34px -22px var(--accent);
+  }
+  .card:disabled{opacity:.45;cursor:not-allowed}
+  .card .ico{
+    width:36px;height:36px;flex:none;border-radius:11px;display:grid;place-items:center;
+    background:var(--surface-3);border:1px solid var(--line);color:var(--muted);
+  }
+  .card .ico svg{width:17px;height:17px}
+  .card.on .ico{background:var(--accent);border-color:transparent;color:#fff}
+  .card b{display:block;font-size:13.5px;font-weight:600;line-height:1.25}
+  .card i{display:flex;align-items:center;gap:6px;font-style:normal;font-size:11px;color:var(--muted);margin-top:3px}
   .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block;flex:none}
   .dot.off{background:var(--warn)}
-  .seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
-  .seg button{border:0;background:transparent;padding:7px 13px;border-radius:8px;font-size:12.5px;color:var(--muted)}
-  .seg button.on{background:#2b2340;color:var(--text);box-shadow:inset 0 0 0 1px #3c3156}
-  .seg button:hover{color:var(--text)}
-  .tag{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);
-    border:1px solid var(--line);border-radius:6px;padding:1px 6px;flex:none}
-  .tag.web{color:var(--warn);border-color:rgba(251,191,36,.35)}
-  .tag.share{color:var(--ok);border-color:rgba(52,211,153,.3)}
-  button.primary:disabled{opacity:.55;cursor:not-allowed;filter:none}
-  button.ghost-danger{color:var(--bad);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08)}
-  .hint{color:var(--muted);font-size:12.5px;margin-top:10px}
-  .check{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);
-    padding-bottom:9px;cursor:pointer;user-select:none}
-  .check input{accent-color:var(--accent);margin:0}
-  .badge-st{font:11px/1 ui-monospace,Consolas,monospace;padding:3px 7px;border-radius:6px;flex:none;
-    border:1px solid var(--line);color:var(--muted)}
-  .badge-st.s302{color:var(--ok);border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.08)}
-  .badge-st.spix{color:var(--warn);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.08)}
-  .badge-st.sbad{color:var(--bad);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}
-  .list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-  .item{
-    display:flex;align-items:center;gap:12px;background:var(--panel-2);border:1px solid var(--line);
-    border-radius:12px;padding:10px 12px;animation:in .18s ease-out
+
+  .field-block + .field-block{margin-top:12px}
+  .section-note{margin:-2px 0 14px;color:var(--muted);font-size:12.5px;line-height:1.55}
+  .label{
+    display:block;margin-bottom:7px;font-size:11px;font-weight:600;
+    letter-spacing:.09em;text-transform:uppercase;color:var(--faint);
   }
+  .label-note{font-weight:400;letter-spacing:0;text-transform:none;color:var(--faint);font-size:11.5px}
+  textarea{
+    display:block;width:100%;min-height:120px;resize:vertical;
+    background:var(--surface-2);color:var(--text);
+    border:1px solid var(--line);border-radius:12px;padding:13px 14px;
+    font:13px/1.65 ui-monospace,Consolas,"Cascadia Mono",monospace;
+    outline:none;transition:border-color .15s,box-shadow .15s;overflow:auto;
+  }
+  textarea::placeholder{color:var(--faint);opacity:.85}
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  input[type=number],input[type=text]{
+    height:40px;background:var(--surface-2);color:var(--text);
+    border:1px solid var(--line);border-radius:11px;padding:0 12px;
+    font:13.5px ui-monospace,Consolas,monospace;outline:none;
+    transition:border-color .15s,box-shadow .15s;
+  }
+  input[type=number]{width:92px}
+  input[type=text]{width:190px}
+  input::placeholder{color:var(--faint)}
+  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  input:disabled{opacity:.45;cursor:not-allowed}
+
+  .row{display:flex;align-items:flex-end;gap:12px;margin-top:14px;flex-wrap:wrap}
+  .row.actions{margin-top:16px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field label{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+  .grow{flex:1}
+
+  button{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    font:600 13.5px "Segoe UI",system-ui,sans-serif;color:var(--text);cursor:pointer;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:9px 14px;
+    transition:background .15s,border-color .15s,transform .1s,opacity .15s;
+  }
+  button:hover:not(:disabled){background:var(--surface-3);border-color:var(--line-2)}
+  button:active:not(:disabled){transform:translateY(1px)}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    border-color:transparent;color:#fff;padding:10px 18px;
+    box-shadow:0 14px 30px -16px var(--accent-2);
+  }
+  button.primary:hover:not(:disabled){filter:brightness(1.08);background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+  button.ghost-danger{color:var(--bad);border-color:rgba(251,113,133,.32);background:rgba(251,113,133,.08)}
+  button.ghost-danger:hover:not(:disabled){background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.5)}
+
+  .check{
+    display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 11px;
+    border:1px solid var(--line);border-radius:11px;background:var(--surface-2);
+    color:var(--muted);font-size:12.5px;cursor:pointer;user-select:none;transition:.15s;
+  }
+  .check:hover{border-color:var(--line-2)}
+  .check:has(input:checked){color:var(--text);border-color:var(--accent);background:var(--accent-soft)}
+  .check input{accent-color:var(--accent);margin:0}
+
+  .hint{margin-top:16px;padding-top:13px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+  .hint summary{
+    display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;
+    color:var(--muted);list-style:none;width:max-content;max-width:100%;
+  }
+  .hint summary::-webkit-details-marker{display:none}
+  .hint summary::before{
+    content:"+";display:inline-grid;place-items:center;width:16px;height:16px;flex:none;
+    border:1px solid var(--line-2);border-radius:5px;font:600 11px/1 ui-monospace,monospace;color:var(--muted);
+  }
+  .hint[open] summary::before{content:"−"}
+  .hint summary:hover{color:var(--text)}
+  .hint > div{margin-top:9px;line-height:1.65;color:var(--muted)}
+  .hint code{
+    font:12px ui-monospace,Consolas,monospace;color:var(--accent);
+    background:var(--accent-soft);padding:1px 5px;border-radius:5px;
+  }
+
+  .status{min-height:18px;margin-top:12px;font-size:12.5px;line-height:1.5}
+  .status.ok{color:var(--ok)}
+  .status.err{color:var(--bad)}
+  .status.warn{color:var(--warn)}
+
+  .list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+  .panel-history .list{max-height:max(260px,calc(100vh - 270px));overflow:auto;padding-right:4px}
+  .list::-webkit-scrollbar{width:8px}
+  .list::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:99px}
+  .list::-webkit-scrollbar-track{background:transparent}
+
+  .item{
+    display:flex;align-items:center;gap:10px;
+    background:var(--surface-2);border:1px solid transparent;border-radius:12px;
+    padding:9px 11px;animation:in .18s ease-out;
+  }
+  .item:hover{background:var(--surface-3);border-color:var(--line)}
   @keyframes in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
-  .num{font:12px ui-monospace,Consolas,monospace;color:var(--muted);min-width:22px;text-align:right}
-  .link{flex:1;min-width:0;font:12.5px/1.5 ui-monospace,Consolas,monospace;color:#c9b8ff;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
-  .link:hover{text-decoration:underline}
-  .item button{padding:6px 11px;font-size:12px;border-radius:9px}
-  .empty{color:var(--muted);font-size:13px;text-align:center;padding:26px 0}
-  .status{font-size:12.5px;margin-top:12px;min-height:18px}
-  .status.ok{color:var(--ok)} .status.err{color:var(--bad)} .status.warn{color:var(--warn)}
+  .num{font:11.5px/1 ui-monospace,Consolas,monospace;color:var(--faint);min-width:20px;text-align:right;flex:none}
+  .tag{
+    flex:none;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--muted);border:1px solid var(--line-2);border-radius:6px;padding:2px 6px;
+    background:var(--surface-3);
+  }
+  .tag.sync{color:var(--accent);border-color:var(--line-2);background:var(--accent-soft)}
+  #sync-count{text-transform:none;letter-spacing:0;font-size:11.5px}
+  .link{
+    flex:1;min-width:0;font:12.5px/1.5 ui-monospace,Consolas,monospace;color:var(--accent);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;
+  }
+  .link:hover{text-decoration:underline;text-underline-offset:2px}
+  .item button{padding:6px 10px;font-size:12px;border-radius:9px;flex:none}
+  .item button.icon-act{width:32px;height:30px;padding:0;display:grid;place-items:center}
+  .item button.icon-act svg{width:15px;height:15px}
+
+  .badge-st{
+    flex:none;font:11px/1 ui-monospace,Consolas,monospace;padding:4px 7px;border-radius:6px;
+    border:1px solid var(--line);color:var(--muted);
+  }
+  .badge-st.s302{color:var(--ok);border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}
+  .badge-st.spix{color:var(--warn);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.08)}
+  .badge-st.sbad{color:var(--bad);border-color:rgba(251,113,133,.3);background:rgba(251,113,133,.08)}
+
+  .empty{
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+    color:var(--muted);font-size:13px;text-align:center;
+    padding:38px 18px;border:1px dashed var(--line-2);border-radius:14px;
+  }
+  .empty svg{width:26px;height:26px;color:var(--faint)}
+
   .toast{
-    position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
-    background:#241d35;border:1px solid #3c2f58;color:var(--text);padding:10px 18px;border-radius:11px;
-    font-size:13px;transition:.2s;box-shadow:0 12px 30px rgba(0,0,0,.5)
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);
+    opacity:0;pointer-events:none;z-index:50;
+    background:var(--surface-3);border:1px solid var(--line-2);color:var(--text);
+    padding:10px 18px;border-radius:12px;font-size:13px;font-weight:500;
+    box-shadow:0 20px 40px -18px rgba(0,0,0,.7);
+    transition:opacity .2s,transform .2s;
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
-  @media (max-width:560px){ .row{align-items:stretch} .field input{width:100%} .grow{display:none} }
+
+  @media (max-width:900px){
+    .grid{grid-template-columns:minmax(0,1fr)}
+    .panel-history{position:static}
+    .panel-history .list{max-height:none;overflow:visible;padding-right:0}
+  }
+  @media (max-width:640px){
+    .app{padding:16px 14px 56px}
+    .topbar-inner{padding:12px 14px}
+    .brand-text p{display:none}
+    .cards{grid-template-columns:1fr}
+    .card{padding:10px 12px}
+    .row{align-items:stretch}
+    .field{flex:1}
+    input[type=number],input[type=text]{width:100%}
+    .grow{display:none}
+    .row > button.primary{width:100%}
+    .head-actions{width:100%;justify-content:flex-start}
+    .panel{padding:16px;border-radius:16px}
+    .item{flex-wrap:wrap}
+    .link{flex-basis:100%;order:1}
+    .item button{order:2}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="logo">↗</div>
-    <div>
-      <h1>Редирект-ссылки</h1>
-      <p id="host-line">ссылки на этом домене</p>
-    </div>
-    <span class="badge">ready</span>
-  </header>
-
-  <section class="panel">
-    <div class="panel-head"><h2>Генерация</h2></div>
-
-    <div class="cards" id="mode">
-      <button class="card on" data-mode="redirect">
-        <span class="ico">↗</span>
-        <span><b>Редирект 302</b><i><span class="dot"></span>Ready</i></span>
-      </button>
-      <button class="card" data-mode="page">
-        <span class="ico">▣</span>
-        <span><b>Страница перехода</b><i><span class="dot"></span>Ready</i></span>
-      </button>
-      <button class="card" data-mode="short">
-        <span class="ico">✂</span>
-        <span><b>Dub (короткая)</b><i><span class="dot off"></span><span id="short-status">проверка…</span></i></span>
-      </button>
-    </div>
-
-    <textarea id="input" placeholder="Вставь ссылки, по одной на строку&#10;https://example.com/page-1&#10;https://example.com/page-2"></textarea>
-    <div class="row">
-      <div class="field">
-        <label for="count">Кол-во</label>
-        <input id="count" type="number" min="1" max="200" value="10">
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>
       </div>
-      <div class="field">
-        <label for="slug">Слаг (опц.)</label>
-        <input id="slug" type="text" placeholder="youtube-1" autocomplete="off" spellcheck="false">
-      </div>
-      <div class="grow"></div>
-      <button id="generate" class="primary">Сгенерировать</button>
-    </div>
-    <div class="hint">Каждая строка — целевой адрес. «Кол-во» — сколько ссылок сделать на каждый адрес (макс. 200 за раз). Слаг даёт короткий путь <code>/r/имя</code> или <code>/go/имя</code> и требует хранилище.</div>
-    <div id="status" class="status"></div>
-  </section>
-
-  <section class="panel">
-    <div class="panel-head">
-      <h2>Cookie-sync</h2>
-      <span class="tag" id="sync-count">шаблоны…</span>
-    </div>
-
-    <textarea id="sync-url" style="min-height:64px" placeholder="Целевой адрес, куда вернуть пользователя&#10;https://example.com/page"></textarea>
-    <textarea id="sync-share" style="min-height:56px;margin-top:10px" placeholder="Свои share.google-ссылки, по одной на строку (опц.)&#10;https://share.google/XXXX"></textarea>
-    <div class="row">
-      <div class="field">
-        <label for="sync-limit">Кол-во</label>
-        <input id="sync-limit" type="number" min="1" max="60" value="10">
-      </div>
-      <div class="field">
-        <label for="sync-only">Только</label>
-        <input id="sync-only" type="text" placeholder="adnxs, openx" autocomplete="off" spellcheck="false">
-      </div>
-      <div class="field">
-        <label for="sync-exclude">Исключить</label>
-        <input id="sync-exclude" type="text" placeholder="lotame, criteo" autocomplete="off" spellcheck="false">
-      </div>
-      <label class="check"><input id="sync-shuffle" type="checkbox"> Перемешать</label>
-      <label class="check"><input id="sync-verified" type="checkbox"> Только 302</label>
-    </div>
-    <div class="row" style="margin-top:12px">
-      <button id="sync-generate" class="primary">Сгенерировать</button>
-      <button id="sync-check">Проверить статусы</button>
-      <button id="sync-copy">Копировать всё</button>
-    </div>
-    <div class="hint">Ссылки на usersync-эндпоинты SSP/DSP: ставят куку партнёра и возвращают пользователя на целевой адрес. Часть эндпоинтов отвечает пикселем, а не 302, и без валидных <code>pubId</code> может отдавать ошибку — это нормально. Свой uid: <code>{"uids":{"omnitag":"…"}}</code> в API. Поле share.google принимает <code>share.google/&lt;id&gt;</code> или <code>google.com/share.google?q=&lt;id&gt;</code> и отдаёт обе формы.</div>
-    <div id="sync-status" class="status"></div>
-    <ul id="sync-list" class="list" style="margin-top:12px"></ul>
-  </section>
-
-  <section class="panel">
-    <div class="panel-head">
-      <h2>История <span id="total" style="color:var(--muted);font-weight:400">(0)</span></h2>
-      <div style="display:flex;gap:8px">
-        <button id="copy-all">Копировать всё</button>
-        <button id="clear" class="ghost-danger">Очистить</button>
+      <div class="brand-text">
+        <h1>Редирект-ссылки</h1>
+        <p id="host-line">ссылки на этом домене</p>
       </div>
     </div>
-    <ul id="list" class="list"></ul>
-    <div id="empty" class="empty">Пока пусто — сгенерируй первую пачку ссылок.</div>
-  </section>
+    <div class="top-actions">
+      <span class="badge"><span class="dot"></span>ready</span>
+    </div>
+  </div>
 </div>
-<div id="toast" class="toast"></div>
+
+<main class="app">
+  <div class="grid">
+
+    <section class="panel panel-gen">
+      <div class="panel-head">
+        <h2><span class="step">1</span>Генератор</h2>
+        <span class="tag" id="sync-count" hidden>шаблоны…</span>
+      </div>
+
+      <div class="cards" id="mode">
+        <button class="card on" data-mode="redirect" type="button">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg></span>
+          <span><b>Редирект</b><i><span class="dot"></span>302</i></span>
+        </button>
+        <button class="card" data-mode="page" type="button">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg></span>
+          <span><b>Страница</b><i><span class="dot"></span>OG-превью</i></span>
+        </button>
+        <button class="card" data-mode="sync" type="button">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></span>
+          <span><b>Cookie-sync</b><i><span class="dot"></span>usersync</i></span>
+        </button>
+      </div>
+
+      <div id="gen-redirect">
+        <div class="field-block">
+          <label class="label" for="input">Целевые адреса</label>
+          <textarea id="input" placeholder="Вставь ссылки, по одной на строку&#10;https://example.com/page-1&#10;https://example.com/page-2"></textarea>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="count">Кол-во</label>
+            <input id="count" type="number" min="1" max="200" value="10">
+          </div>
+          <div class="field">
+            <label for="slug">Слаг (опц.)</label>
+            <input id="slug" type="text" placeholder="youtube-1" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="grow"></div>
+          <button id="generate" class="primary" type="button">Сгенерировать</button>
+        </div>
+
+        <details class="hint">
+          <summary>Как это работает</summary>
+          <div>Каждая строка — целевой адрес. «Кол-во» — сколько ссылок сделать на каждый адрес (макс. 200 за раз). Слаг даёт короткий путь <code>/r/имя</code> или <code>/go/имя</code> и требует хранилище. Ctrl+Enter — генерация.</div>
+        </details>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+      </div>
+
+      <div id="gen-sync" hidden>
+        <p class="section-note">Соберёт usersync-ссылки: партнёр ставит куку и возвращает пользователя на ваш адрес.</p>
+
+        <div class="field-block">
+          <label class="label" for="sync-url">Куда вернуть пользователя</label>
+          <textarea id="sync-url" style="min-height:64px" placeholder="https://example.com/page"></textarea>
+        </div>
+        <div class="field-block">
+          <label class="label" for="sync-share">share.google <span class="label-note">— опционально, по одной на строку</span></label>
+          <textarea id="sync-share" style="min-height:56px" placeholder="https://share.google/XXXX"></textarea>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="sync-limit">Кол-во</label>
+            <input id="sync-limit" type="number" min="1" max="60" value="10">
+          </div>
+          <div class="field">
+            <label for="sync-only">Только</label>
+            <input id="sync-only" type="text" placeholder="adnxs, openx" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="sync-exclude">Исключить</label>
+            <input id="sync-exclude" type="text" placeholder="lotame, criteo" autocomplete="off" spellcheck="false">
+          </div>
+          <label class="check"><input id="sync-shuffle" type="checkbox"> Перемешать</label>
+          <label class="check"><input id="sync-verified" type="checkbox"> Только 302</label>
+          <label class="check" title="До 24 ссылок, 3.5 с на запрос — дольше"><input id="sync-do-check" type="checkbox"> Проверить статусы</label>
+        </div>
+
+        <div class="row actions">
+          <button id="sync-generate" class="primary" type="button">Сгенерировать</button>
+        </div>
+
+        <details class="hint">
+          <summary>Что за ссылки и почему часть не работает</summary>
+          <div>Usersync-эндпоинты SSP/DSP ставят куку партнёра и возвращают пользователя на целевой адрес. Часть отвечает пикселем, а не 302, и без валидных <code>pubId</code> может отдавать ошибку — это нормально. Поле share.google принимает <code>share.google/&lt;id&gt;</code> или <code>google.com/share.google?q=&lt;id&gt;</code> и отдаёт обе формы. Свои uid: <code>{"uids":{"myid":"…"}}</code> в API.</div>
+        </details>
+        <div id="sync-status" class="status" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel panel-history">
+      <div class="panel-head">
+        <h2><span class="step">2</span>История <span id="total" class="count">(0)</span></h2>
+        <div class="head-actions">
+          <button id="copy-all" type="button">Копировать всё</button>
+          <button id="clear" class="ghost-danger" type="button">Очистить</button>
+        </div>
+      </div>
+      <ul id="list" class="list"></ul>
+      <div id="empty" class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <span>Пока пусто — сгенерируй первую пачку ссылок.</span>
+      </div>
+    </section>
+
+  </div>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -221,50 +431,35 @@
 
   const slugInput = document.getElementById('slug');
 
+  function setMode(next) {
+    mode = next;
+    document.querySelectorAll('#mode button').forEach((b) => {
+      b.classList.toggle('on', b.dataset.mode === next);
+    });
+    const sync = next === 'sync';
+    $('gen-redirect').hidden = sync;
+    $('gen-sync').hidden = !sync;
+    $('sync-count').hidden = !sync;
+    slugInput.disabled = sync || !storeOn;
+  }
+
   document.querySelectorAll('#mode button').forEach((btn) => {
-    btn.onclick = () => {
-      mode = btn.dataset.mode;
-      document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b === btn));
-      slugInput.disabled = mode === 'short' || !storeOn;
-      if (mode === 'short') slugInput.value = '';
-    };
+    btn.onclick = () => setMode(btn.dataset.mode);
   });
 
   fetch('/api/config')
     .then((r) => r.json())
     .then((cfg) => {
       storeOn = Boolean(cfg.store);
-
-      const shortCard = document.querySelector('[data-mode="short"]');
-      const shortStatus = document.getElementById('short-status');
-      const dot = shortCard.querySelector('.dot');
-
-      if (cfg.shortener) {
-        shortStatus.textContent = (cfg.shortenerLabel || 'API') + ' · ready';
-        dot.classList.remove('off');
-      } else {
-        shortStatus.textContent = 'нет ключа (DUB_TOKEN)';
-        dot.classList.add('off');
-        shortCard.disabled = true;
-        shortCard.title = 'Задай SHORTENER_PROVIDER=dub и DUB_TOKEN в Vercel';
-        if (mode === 'short') {
-          mode = 'redirect';
-          shortCard.classList.remove('on');
-          document.querySelector('[data-mode="redirect"]').classList.add('on');
-        }
-      }
-
       if (!storeOn) {
         slugInput.disabled = true;
         slugInput.placeholder = 'нужен Upstash';
         slugInput.title = 'Слаги и статистика требуют UPSTASH_REDIS_REST_URL и UPSTASH_REDIS_REST_TOKEN';
       }
     })
-    .catch(() => {
-      document.getElementById('short-status').textContent = 'конфиг недоступен';
-    });
+    .catch(() => {});
 
-  $('host-line').textContent = 'режимы: /r/… 302, /go/… страница перехода, внешний шортенер';
+  $('host-line').textContent = 'режимы: /r/… 302, /go/… страница, cookie-sync';
 
   function load() {
     try {
@@ -305,7 +500,9 @@
   function render() {
     list.innerHTML = '';
     total.textContent = '(' + history.length + ')';
-    empty.style.display = history.length ? 'none' : 'block';
+    empty.style.display = history.length ? 'none' : 'flex';
+    $('copy-all').disabled = history.length === 0;
+    $('clear').disabled = history.length === 0;
 
     history.forEach((item, i) => {
       const li = document.createElement('li');
@@ -320,6 +517,12 @@
         tag.className = 'tag';
         tag.textContent = item.mode === 'page' ? 'go' : 'short';
         li.append(tag);
+      } else if (item.mode === 'sync') {
+        const tag = document.createElement('span');
+        tag.className = 'tag sync';
+        tag.textContent = 'sync';
+        tag.title = item.name || 'cookie-sync';
+        li.append(tag);
       }
 
       const a = document.createElement('a');
@@ -331,7 +534,10 @@
       a.title = item.link + '\n→ ' + item.target;
 
       const btn = document.createElement('button');
-      btn.textContent = 'Копировать';
+      btn.className = 'icon-act';
+      btn.title = 'Копировать ссылку';
+      btn.setAttribute('aria-label', 'Копировать ссылку');
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
       btn.onclick = async () => {
         const ok = await copy(item.link);
         toast(ok ? 'Скопировано' : 'Не удалось скопировать');
@@ -339,9 +545,23 @@
 
       li.append(num, a);
 
+      if (item.status) {
+        const st = document.createElement('span');
+        const kind = item.status === '302' ? 's302' : item.status === '--' ? 'sbad' : 'spix';
+        st.className = 'badge-st ' + kind;
+        st.textContent = item.code && String(item.code) !== item.status
+          ? item.code + ' ' + item.status
+          : item.status;
+        st.title = item.location || 'без Location';
+        li.append(st);
+      }
+
       if (item.token && item.mode !== 'short') {
         const stat = document.createElement('button');
-        stat.textContent = 'Клики';
+        stat.className = 'icon-act';
+        stat.title = 'Показать клики';
+        stat.setAttribute('aria-label', 'Показать клики');
+        stat.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-6M12 20V8M19 20v-9"/></svg>';
         stat.onclick = async () => {
           stat.disabled = true;
           try {
@@ -427,6 +647,7 @@
     save();
     render();
     setStatus('История очищена.', 'ok');
+    toast('История очищена');
   };
 
   function plural(n, one, few, many) {
@@ -436,17 +657,23 @@
     return many;
   }
 
+  window.uncHistory = {
+    add(entries) {
+      if (!Array.isArray(entries) || !entries.length) return;
+      history = entries.concat(history).slice(0, 500);
+      save();
+      render();
+    },
+  };
+
   render();
 })();
 </script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
-  const list = $('sync-list');
   const statusEl = $('sync-status');
   const MAX_ITEMS = 60;
-
-  let items = [];
 
   function setStatus(text, kind) {
     statusEl.textContent = text || '';
@@ -460,23 +687,6 @@
     return many;
   }
 
-  async function copy(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return ok;
-    }
-  }
-
   fetch('/api/sync')
     .then((r) => r.json())
     .then((d) => {
@@ -488,69 +698,11 @@
       $('sync-count').textContent = 'шаблоны недоступны';
     });
 
-  function render() {
-    list.innerHTML = '';
-    items.forEach((item, i) => {
-      const li = document.createElement('li');
-      li.className = 'item';
-
-      const num = document.createElement('span');
-      num.className = 'num';
-      num.textContent = i + 1;
-
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = item.name;
-
-      li.append(num, tag);
-
-      if (item.shared) {
-        const kind = document.createElement('span');
-        kind.className = 'tag share';
-        kind.textContent = 'share';
-        li.append(kind);
-      } else if (item.interstitial) {
-        const kind = document.createElement('span');
-        kind.className = 'tag web';
-        kind.textContent = 'web';
-        kind.title = 'HTML-страница-предупреждение, а не 302';
-        li.append(kind);
-      }
-
-      if (item.status) {
-        const st = document.createElement('span');
-        const kind = item.status === '302' ? 's302' : item.status === '--' ? 'sbad' : 'spix';
-        st.className = 'badge-st ' + kind;
-        st.textContent = item.code ? item.code + ' ' + item.status : item.status;
-        st.title = item.location || 'без Location';
-        li.append(st);
-      }
-
-      const a = document.createElement('a');
-      a.className = 'link';
-      a.href = item.url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = item.url;
-      a.title = item.url;
-
-      const btn = document.createElement('button');
-      btn.textContent = 'Копировать';
-      btn.onclick = async () => {
-        const ok = await copy(item.url);
-        setStatus(ok ? 'Скопировано' : 'Не удалось скопировать', ok ? 'ok' : 'err');
-      };
-
-      li.append(a, btn);
-      list.appendChild(li);
-    });
-  }
-
-  async function request(check) {
+  async function request() {
     const url = $('sync-url').value.trim();
     if (!url) return setStatus('Вставь целевой адрес.', 'err');
-    if (check && !items.length) return setStatus('Сначала сгенерируй ссылки.', 'warn');
 
+    const check = $('sync-do-check').checked;
     const limit = Math.min(MAX_ITEMS, Math.max(1, parseInt($('sync-limit').value, 10) || 1));
     const payload = {
       url,
@@ -563,11 +715,10 @@
       shares: $('sync-share').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
     };
 
-    const btn = check ? $('sync-check') : $('sync-generate');
-    const label = btn.textContent;
+    const btn = $('sync-generate');
     btn.disabled = true;
     btn.textContent = check ? 'Проверка…' : 'Генерация…';
-    setStatus(check ? 'Опрашиваю эндпоинты…' : '');
+    setStatus(check ? 'Опрашиваю эндпоинты, это дольше…' : '');
 
     try {
       const res = await fetch('/api/sync', {
@@ -578,8 +729,17 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || data.error || 'HTTP ' + res.status);
 
-      items = data.items || [];
-      render();
+      const items = data.items || [];
+      window.uncHistory.add(items.map((item) => ({
+        link: item.url,
+        target: data.target || url,
+        mode: 'sync',
+        name: item.name,
+        status: item.status,
+        code: item.code,
+        location: item.location,
+        at: Date.now(),
+      })));
 
       let msg = 'Готово: ' + items.length + ' ' + plural(items.length, 'ссылка', 'ссылки', 'ссылок') + '.';
       if (data.checked) {
@@ -595,18 +755,30 @@
       setStatus('Ошибка: ' + err.message, 'err');
     } finally {
       btn.disabled = false;
-      btn.textContent = label;
+      btn.textContent = 'Сгенерировать';
     }
   }
 
-  $('sync-generate').onclick = () => request(false);
-  $('sync-check').onclick = () => request(true);
+  $('sync-generate').onclick = request;
+})();
+</script>
+<script>
+(function () {
+  document.querySelectorAll('textarea').forEach((ta) => {
+    const fit = () => {
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(ta.scrollHeight + 2, 280) + 'px';
+    };
+    ta.addEventListener('input', fit);
+    fit();
+  });
 
-  $('sync-copy').onclick = async () => {
-    if (!items.length) return setStatus('Список пуст.', 'warn');
-    const ok = await copy(items.map((i) => i.url).join('\n'));
-    setStatus(ok ? 'Все синки скопированы' : 'Не удалось скопировать', ok ? 'ok' : 'err');
-  };
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.key !== 'Enter') return;
+    e.preventDefault();
+    const syncVisible = !document.getElementById('gen-sync').hidden;
+    document.getElementById(syncVisible ? 'sync-generate' : 'generate').click();
+  });
 })();
 </script>
 </body>

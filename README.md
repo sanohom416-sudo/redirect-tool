@@ -2,7 +2,7 @@
 
 Генератор ссылок на своём домене: 302-редирект, страница перехода с OG-превью,
 свои слаги (`/go/youtube-1`), счётчик кликов, режим внешнего шортенера (Bitly / Dub)
-и панель cookie-sync / usersync-редиректов на произвольный адрес.
+и режим cookie-sync / usersync-редиректов на произвольный адрес с общей историей.
 
 Без зависимостей. Если Upstash не настроен, всё работает на self-contained токенах.
 
@@ -23,7 +23,6 @@
 | `SHORTENER_PROVIDER` | `dub` — включает режим «Короткая ссылка». |
 | `DUB_TOKEN` | API-ключ Dub.co. |
 | `DUB_DOMAIN` | Опционально: свой домен в Dub. |
-| `SYNC_UID_OMNITAG` | Свой живой uid для `omnitag`-синка (иначе берётся встроенный). |
 | `SYNC_ALLOW_CUSTOM` | `1` — разрешить свои шаблоны в `POST /api/sync` через `templates`. |
 
 ## Режимы
@@ -58,7 +57,7 @@ GET /api/stats?tokens=promo,AbC123
 
 ```http
 GET /api/config
-→ { "modes": ["redirect","page","short"], "store": true, "shortener": true, "shortenerLabel": "Dub", "secret": false, "sync": {"templates": 42, "custom": false}, "limits": {...} }
+→ { "modes": ["redirect","page","short"], "store": true, "shortener": true, "shortenerLabel": "Dub", "secret": false, "sync": {"templates": 41, "custom": false}, "limits": {...} }
 ```
 
 Интерфейс на старте дергает `/api/config`: недоступные режимы гаснут, поле слага
@@ -69,17 +68,19 @@ GET /api/config
 
 ## Cookie-sync (usersync)
 
-Отдельная панель «Cookie-sync» на главной: берёт один целевой адрес и собирает
-ссылки на usersync-эндпоинты SSP/DSP, которые ставят куку партнёра и возвращают
-пользователя на цель. Там же поле для своих `share.google`-ссылок — отдаёт обе
-формы (`share.google/<id>` и `www.google.com/share.google?q=<id>`).
+Режим «Cookie-sync» в генераторе: берёт один целевой адрес и собирает ссылки на
+usersync-эндпоинты SSP/DSP, которые ставят куку партнёра и возвращают пользователя
+на цель. Результат попадает в общую «Историю» — так же, как обычные редиректы:
+сохраняется в `localStorage`, копируется и очищается вместе с ними. Там же поле
+для своих `share.google`-ссылок — отдаёт обе формы
+(`share.google/<id>` и `www.google.com/share.google?q=<id>`).
 
 ```http
 GET /api/sync
-→ { "templates": [{ "name": "adnxs", "template": "https://ib.adnxs.com/getuid?{url}", "verified": true, "interstitial": false }], "count": 42, "verified": ["adnxs","smartadserver","vk","groovinads","postrelease"], "custom": false, "share": true, "limits": {...} }
+→ { "templates": [{ "name": "adnxs", "template": "https://ib.adnxs.com/getuid?{url}", "verified": true, "interstitial": false }], "count": 41, "verified": ["adnxs","smartadserver","vk","groovinads","postrelease"], "custom": false, "share": true, "limits": {...} }
 
 POST /api/sync
-{ "url": "https://example.com", "limit": 10, "only": "adnxs,openx", "exclude": "lotame", "shuffle": true, "verified": true, "check": false, "uids": { "omnitag": "…" }, "shares": ["https://share.google/XXXX"] }
+{ "url": "https://example.com", "limit": 10, "only": "adnxs,openx", "exclude": "lotame", "shuffle": true, "verified": true, "check": false, "uids": { "myid": "…" }, "shares": ["https://share.google/XXXX"] }
 → { "target": "https://example.com/", "count": 12, "items": [{ "name": "share1", "url": "…", "verified": false, "shared": true }], "check": false, "checked": null, "custom": 0, "shares": 2, "invalidShares": 0 }
 ```
 
@@ -89,7 +90,7 @@ POST /api/sync
   (вторая идёт с домена Google и проходит лучше). Идут перед шаблонами, дедуплицируются.
 - `check: true` — сервер опрашивает до 24 ссылок (`redirect: manual`, 3.5 с, 12 параллельно)
   и добавляет `status` (`302` / `pix` / `ok` / `--`), `code`, `location`
-- `uids` — свои идентификаторы, например `{"omnitag":"<32 hex>"}`
+- `uids` — свои идентификаторы для плейсхолдеров, например `{"myid":"abc123"}`
 - `templates` — свои шаблоны `{name: "https://…?redirect={url}"}`, только при `SYNC_ALLOW_CUSTOM=1`
 - `interstitial: true` у `google`, `youtube`, `steam`, `facebook`, `instagram`, `hrefli`:
   это HTML-страница-предупреждение, а не 302
@@ -99,8 +100,6 @@ POST /api/sync
 - часть эндпоинтов отвечает картинкой-пикселем, а не 302 — во вкладке это пустая страница,
   статус видно только через `check`;
 - `pubId` / `pid` / `zone` в шаблонах сэмпловые: мёртвый ответ обычно значит «нужен
-  валидный id», а не «эндпоинт сломан»;
-- `omnitag` принимает только живой uid из своей базы — бери свежий и передавай
-  через `SYNC_UID_OMNITAG` или `uids`.
+  валидный id», а не «эндпоинт сломан».
 
 
