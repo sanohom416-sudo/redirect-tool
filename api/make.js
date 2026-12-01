@@ -1,6 +1,7 @@
 import { encode, OBFUSCATION_LEVELS } from '../lib/token.js';
 import { kvSet, storeReady } from '../lib/store.js';
 import { shorten, shortenerReady, shortenerLabel } from '../lib/shorten.js';
+import { readBody, requestOrigin, bad } from '../lib/http.js';
 
 const MAX_URLS = 200;
 const MAX_URL_LENGTH = 2048;
@@ -19,30 +20,6 @@ function normalize(value) {
   } catch {
     return null;
   }
-}
-
-function readBody(req) {
-  let body = req.body;
-  if (Buffer.isBuffer(body)) body = body.toString('utf8');
-  if (typeof body === 'string') {
-    try {
-      body = JSON.parse(body);
-    } catch {
-      body = null;
-    }
-  }
-  return body || {};
-}
-
-function origin(req) {
-  const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0];
-  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0];
-  return host ? `${proto}://${host}` : '';
-}
-
-function bad(res, code, error, message) {
-  res.setHeader('Cache-Control', 'no-store');
-  return res.status(code).json({ error, message });
 }
 
 export default async function handler(req, res) {
@@ -99,7 +76,7 @@ export default async function handler(req, res) {
 
   const effectiveObfuscation = slug || mode === 'short' ? 'none' : obfuscation;
 
-  const base = origin(req);
+  const base = requestOrigin(req);
   const links = [];
   const invalid = [];
 

@@ -11,7 +11,11 @@ export function config() {
     shortenerLabel: shortenerLabel(),
     secret: Boolean(process.env.REDIRECT_SECRET),
     obfuscation: { levels: OBFUSCATION_LEVELS, defaultLevel: 'max' },
-    sync: { templates: Object.keys(TEMPLATES).length, custom: allowCustom() },
+    sync: {
+      templates: Object.keys(TEMPLATES).length,
+      custom: allowCustom(),
+      obfuscation: { levels: OBFUSCATION_LEVELS, modes: ['target', 'wrap', 'both'], defaultMode: 'target' },
+    },
     limits: { urls: 200, urlLength: 2048, ttlMax: 60 * 60 * 24 * 90, sync: 60 },
   };
 }

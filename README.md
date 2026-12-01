@@ -86,11 +86,13 @@ GET /api/sync
 → { "templates": [{ "name": "adnxs", "template": "https://ib.adnxs.com/getuid?{url}", "verified": true, "interstitial": false }], "count": 41, "verified": ["adnxs","smartadserver","vk","groovinads","postrelease"], "custom": false, "limits": {...} }
 
 POST /api/sync
-{ "url": "https://example.com", "limit": 10, "only": "adnxs,openx", "exclude": "lotame", "shuffle": true, "verified": true, "check": false, "uids": { "myid": "…" } }
-→ { "target": "https://example.com/", "count": 12, "items": [{ "name": "adnxs", "url": "…", "verified": true, "interstitial": false }], "check": false, "checked": null, "custom": 0 }
+{ "url": "https://example.com", "limit": 10, "only": "adnxs,openx", "exclude": "lotame", "shuffle": true, "verified": true, "check": false, "obfuscate": true, "obfuscationLevel": "max", "obfuscationMode": "target", "uids": { "myid": "…" } }
+→ { "target": "https://example.com/", "count": 12, "items": [{ "name": "adnxs", "url": "…", "verified": true, "interstitial": false, "token": "…", "obfuscation": "max", "obfuscationMode": "target" }], "obfuscation": "max", "obfuscationMode": "target", "check": false, "checked": null, "custom": 0 }
 ```
 
 - `limit`: 1–60, остальные фильтры — подстроки имён без учёта регистра
+- `obfuscate`: `true` — шифрует адрес через `/r/<token>` с уровнем `obfuscationLevel` (`light` / `medium` / `max`) и опциональным `ttl`
+- `obfuscationMode`: `target` (по умолчанию: прячет цель внутри sync-ссылки, `partner → /r/<token> → цель`), `wrap` (оборачивает саму sync-ссылку, `/r/<token> → partner → цель`), `both` (оба этапа)
 - `check: true` — сервер опрашивает до 24 ссылок (`redirect: manual`, 3.5 с, 12 параллельно)
   и добавляет `status` (`302` / `pix` / `ok` / `--`), `code`, `location`
 - `uids` — свои идентификаторы для плейсхолдеров, например `{"myid":"abc123"}`

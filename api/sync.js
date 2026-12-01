@@ -9,32 +9,18 @@ import {
   sanitizeTemplates,
   sanitizeUids,
 } from '../lib/syncs.js';
+import { encode, OBFUSCATION_LEVELS } from '../lib/token.js';
+import { readBody, requestOrigin, bad } from '../lib/http.js';
 
 const MAX_ITEMS = 60;
 const MAX_CHECK = 24;
+const MAX_TTL_SECONDS = 60 * 60 * 24 * 90;
+const OBFUSCATION_MODES = ['target', 'wrap', 'both'];
 const PROBE_TIMEOUT = 3500;
 const PROBE_WORKERS = 12;
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
   '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-
-function readBody(req) {
-  let body = req.body;
-  if (Buffer.isBuffer(body)) body = body.toString('utf8');
-  if (typeof body === 'string') {
-    try {
-      body = JSON.parse(body);
-    } catch {
-      body = null;
-    }
-  }
-  return body || {};
-}
-
-function bad(res, code, error, message) {
-  res.setHeader('Cache-Control', 'no-store');
-  return res.status(code).json({ error, message });
-}
 
 function splitList(value) {
   if (typeof value !== 'string') return [];
@@ -78,7 +64,8 @@ async function probeAll(items, workers = PROBE_WORKERS) {
   async function worker() {
     while (cursor < items.length) {
       const index = cursor++;
-      results[index] = await probe(items[index].url);
+      const item = items[index];
+      results[index] = await probe(item.syncUrl || item.url);
     }
   }
 
@@ -97,6 +84,36 @@ async function probeAll(items, workers = PROBE_WORKERS) {
   });
 }
 
+function buildSyncItem(name, template, target, uids, opts) {
+  const { obfuscation, obfuscationMode, base, ttlMs } = opts;
+  const needInner = obfuscation !== 'none' && (obfuscationMode === 'target' || obfuscationMode === 'both');
+  const needOuter = obfuscation !== 'none' && (obfuscationMode === 'wrap' || obfuscationMode === 'both');
+
+  const innerToken = needInner ? encode({ u: target, t: Date.now() }, ttlMs, obfuscation) : null;
+  const effectiveTarget = innerToken ? `${base}/r/${innerToken}` : target;
+  const syncUrl = fillTemplate(template, effectiveTarget, uids);
+
+  const outerToken = needOuter ? encode({ u: syncUrl, t: Date.now() }, ttlMs, obfuscation) : null;
+  const url = outerToken ? `${base}/r/${outerToken}` : syncUrl;
+
+  const item = {
+    name,
+    url,
+    verified: VERIFIED.has(name),
+    interstitial: INTERSTITIAL.has(name),
+  };
+
+  if (obfuscation !== 'none') {
+    item.obfuscation = obfuscation;
+    item.obfuscationMode = obfuscationMode;
+    item.token = outerToken || innerToken;
+    if (needOuter) item.syncUrl = syncUrl;
+    if (needInner && needOuter) item.innerToken = innerToken;
+  }
+
+  return item;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -106,6 +123,7 @@ export default async function handler(req, res) {
       count: Object.keys(TEMPLATES).length,
       verified: [...VERIFIED],
       custom: allowCustom(),
+      obfuscation: { levels: OBFUSCATION_LEVELS, modes: OBFUSCATION_MODES, defaultMode: 'target' },
       limits: { items: MAX_ITEMS, check: MAX_CHECK, urlLength: 2048 },
     });
   }
@@ -119,6 +137,21 @@ export default async function handler(req, res) {
   const target = normalizeTarget(body.url ?? body.target);
   if (!target) {
     return bad(res, 400, 'bad_url', 'Нужен http/https-адрес до 2048 символов: { "url": "https://..." }');
+  }
+
+  const obfuscation = body.obfuscate === true
+    ? (OBFUSCATION_LEVELS.includes(body.obfuscationLevel) ? body.obfuscationLevel : 'max')
+    : 'none';
+  const obfuscationMode = OBFUSCATION_MODES.includes(body.obfuscationMode)
+    ? body.obfuscationMode
+    : 'target';
+  const ttl = Number.isFinite(Number(body.ttl))
+    ? Math.min(Math.max(Math.trunc(Number(body.ttl)), 0), MAX_TTL_SECONDS)
+    : 0;
+  const base = requestOrigin(req);
+
+  if (obfuscation !== 'none' && !base) {
+    return bad(res, 400, 'bad_origin', 'Не удалось определить домен для токена обфускации');
   }
 
   const pool = { ...TEMPLATES };
@@ -163,13 +196,11 @@ export default async function handler(req, res) {
   }
 
   const uids = sanitizeUids(body.uids);
+  const ttlMs = ttl ? ttl * 1000 : 0;
 
-  let items = selected.map((name) => ({
-    name,
-    url: fillTemplate(pool[name], target, uids),
-    verified: VERIFIED.has(name),
-    interstitial: INTERSTITIAL.has(name),
-  }));
+  let items = selected.map((name) =>
+    buildSyncItem(name, pool[name], target, uids, { obfuscation, obfuscationMode, base, ttlMs }),
+  );
 
   const seen = new Set();
   items = items.filter((item) => {
@@ -194,6 +225,8 @@ export default async function handler(req, res) {
     target,
     count: items.length,
     items,
+    obfuscation,
+    obfuscationMode: obfuscation !== 'none' ? obfuscationMode : null,
     check: body.check === true,
     checked,
     custom,
