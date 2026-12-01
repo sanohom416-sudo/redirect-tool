@@ -1,9 +1,13 @@
-import { decode, escapeHtml } from '../lib/token.js';
+import { escapeHtml } from '../lib/token.js';
+import { resolveLink, countClick } from '../lib/link.js';
 
 function page(target, show) {
   const href = escapeHtml(target.toString());
   const host = escapeHtml(target.hostname.replace(/^www\./, ''));
   const fullPath = escapeHtml(target.hostname + target.pathname + target.search);
+  const icon = `https://www.google.com/s2/favicons?sz=256&domain=${encodeURIComponent(target.hostname)}`;
+  const title = `Переход на ${host}`;
+  const description = `Ссылка ведёт на ${fullPath}`;
 
   return `<!doctype html>
 <html lang="ru">
@@ -12,7 +16,16 @@ function page(target, show) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Переход на ${host}</title>
+<title>${title}</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${host}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:image" content="${icon}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${description}">
+<meta name="twitter:image" content="${icon}">
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:grid;place-items:center;
@@ -53,7 +66,7 @@ ${show ? `<meta http-equiv="refresh" content="${show};url=${href}">` : ''}
     </div>
 
     <div class="target">
-      <img src="https://www.google.com/s2/favicons?sz=64&domain=${host}" alt="" referrerpolicy="no-referrer">
+      <img src="${icon}" alt="" referrerpolicy="no-referrer">
       <span>${fullPath}</span>
     </div>
 
@@ -76,22 +89,25 @@ div{max-width:420px;text-align:center;padding:24px}a{color:#a78bfa}</style>
 <div><h1>Ссылка недействительна</h1><p>Токен повреждён, истёк или подпись не совпала.</p><a href="/">← К генератору</a></div>`;
 }
 
-export default function handler(req, res) {
-  const target = decode(req.query.token);
+export default async function handler(req, res) {
+  const link = await resolveLink(req.query.token);
 
-  if (!target) {
+  if (!link) {
     res.statusCode = 404;
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     return res.end(invalid());
   }
 
+  const target = link.target;
   for (const [key, value] of Object.entries(req.query)) {
     if (key === 'token' || key === 'auto' || target.searchParams.has(key)) continue;
     if (typeof value === 'string') target.searchParams.set(key, value);
   }
 
   const auto = Math.min(Math.max(parseInt(req.query.auto, 10) || 0, 0), 15);
+
+  await countClick(link.key);
 
   res.statusCode = 200;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');

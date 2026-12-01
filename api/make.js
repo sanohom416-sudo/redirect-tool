@@ -1,8 +1,11 @@
 import { encode } from '../lib/token.js';
+import { kvSet, storeReady } from '../lib/store.js';
+import { shorten, shortenerReady, shortenerProvider } from '../lib/shorten.js';
 
 const MAX_URLS = 200;
 const MAX_URL_LENGTH = 2048;
 const MAX_TTL_SECONDS = 60 * 60 * 24 * 90;
+const SLUG_RE = /^[a-z0-9][a-z0-9_-]{2,63}$/i;
 
 function normalize(value) {
   if (typeof value !== 'string') return null;
@@ -37,27 +40,59 @@ function origin(req) {
   return host ? `${proto}://${host}` : '';
 }
 
-export default function handler(req, res) {
+function bad(res, code, error, message) {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(code).json({ error, message });
+}
+
+export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'method_not_allowed' });
+    return bad(res, 405, 'method_not_allowed', 'Только POST');
   }
 
   const body = readBody(req);
   const input = Array.isArray(body.urls) ? body.urls : body.url ? [body.url] : [];
 
   if (!input.length) {
-    return res.status(400).json({ error: 'no_urls', message: 'Передай { "urls": ["https://..."] }' });
+    return bad(res, 400, 'no_urls', 'Передай { "urls": ["https://..."] }');
   }
   if (input.length > MAX_URLS) {
-    return res.status(413).json({ error: 'too_many_urls', message: `Максимум ${MAX_URLS} ссылок за раз` });
+    return bad(res, 413, 'too_many_urls', `Максимум ${MAX_URLS} ссылок за раз`);
   }
 
-  const mode = body.mode === 'page' ? 'page' : 'redirect';
+  const mode = ['page', 'short'].includes(body.mode) ? body.mode : 'redirect';
   const prefix = mode === 'page' ? 'go' : 'r';
   const ttl = Number.isFinite(Number(body.ttl))
     ? Math.min(Math.max(Math.trunc(Number(body.ttl)), 0), MAX_TTL_SECONDS)
     : 0;
+
+  if (mode === 'short' && !shortenerReady()) {
+    return bad(
+      res,
+      503,
+      'shortener_not_configured',
+      'Задай SHORTENER_PROVIDER=bitly|dub и BITLY_TOKEN|DUB_TOKEN в переменных окружения Vercel',
+    );
+  }
+
+  const slug = typeof body.slug === 'string' ? body.slug.trim() : '';
+  if (slug) {
+    if (input.length > 1) {
+      return bad(res, 400, 'slug_needs_single_url', 'Свой слаг — только для одной ссылки за раз');
+    }
+    if (!SLUG_RE.test(slug)) {
+      return bad(res, 400, 'bad_slug', 'Слаг: 3–64 символа, латиница, цифры, "-" и "_"');
+    }
+    if (!storeReady()) {
+      return bad(
+        res,
+        503,
+        'store_not_configured',
+        'Свои слаги нужны через хранилище: задай UPSTASH_REDIS_REST_URL и UPSTASH_REDIS_REST_TOKEN',
+      );
+    }
+  }
 
   const base = origin(req);
   const links = [];
@@ -69,10 +104,40 @@ export default function handler(req, res) {
       invalid.push(raw);
       continue;
     }
+
+    if (mode === 'short') {
+      try {
+        const url = await shorten(target);
+        links.push({ target, url, mode, ttl: 0, token: null });
+      } catch (err) {
+        links.push({ target, url: null, mode, error: err.message });
+      }
+      continue;
+    }
+
+    if (slug) {
+      const saved = await kvSet(
+        'link:' + slug,
+        { u: target, m: mode, t: Date.now() },
+        ttl,
+      );
+      if (saved) {
+        links.push({ target, token: slug, mode, ttl, url: `${base}/${prefix}/${slug}` });
+        continue;
+      }
+      return bad(res, 502, 'store_failed', 'Хранилище не приняло запись, попробуй ещё раз');
+    }
+
     const token = encode({ u: target, t: Date.now() }, ttl ? ttl * 1000 : 0);
     links.push({ target, token, mode, ttl, url: `${base}/${prefix}/${token}` });
   }
 
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ links, invalid, count: links.length });
+  return res.status(200).json({
+    links,
+    invalid,
+    count: links.filter((l) => l.url).length,
+    mode,
+    shortener: mode === 'short' ? shortenerProvider() : null,
+  });
 }

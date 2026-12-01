@@ -36,11 +36,14 @@
   .row{display:flex;align-items:flex-end;gap:14px;margin-top:14px;flex-wrap:wrap}
   .field{display:flex;flex-direction:column;gap:6px}
   .field label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-  input[type=number]{
-    width:96px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+  input[type=number], input[type=text]{
+    background:var(--panel-2);color:var(--text);border:1px solid var(--line);
     border-radius:10px;padding:9px 12px;font:14px ui-monospace,Consolas,monospace;outline:none
   }
-  input[type=number]:focus{border-color:var(--accent)}
+  input[type=number]{width:96px}
+  input[type=text]{width:180px}
+  input[type=number]:focus, input[type=text]:focus{border-color:var(--accent)}
+  input:disabled{opacity:.45;cursor:not-allowed}
   .grow{flex:1}
   button{
     font:600 14px "Segoe UI",system-ui,sans-serif;cursor:pointer;border-radius:11px;border:1px solid var(--line);
@@ -103,10 +106,15 @@
         <label for="count">Кол-во</label>
         <input id="count" type="number" min="1" max="200" value="10">
       </div>
+      <div class="field">
+        <label for="slug">Слаг (опц.)</label>
+        <input id="slug" type="text" placeholder="youtube-1" autocomplete="off" spellcheck="false">
+      </div>
       <div class="grow"></div>
       <div class="seg" id="mode">
         <button data-mode="redirect" class="on">Редирект 302</button>
         <button data-mode="page">Страница перехода</button>
+        <button data-mode="short">Короткая ссылка</button>
       </div>
       <button id="generate" class="primary">Сгенерировать</button>
     </div>
@@ -143,14 +151,18 @@
   let history = load();
   let mode = 'redirect';
 
+  const slugInput = document.getElementById('slug');
+
   document.querySelectorAll('#mode button').forEach((btn) => {
     btn.onclick = () => {
       mode = btn.dataset.mode;
       document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b === btn));
+      slugInput.disabled = mode === 'short';
+      if (mode === 'short') slugInput.value = '';
     };
   });
 
-  $('host-line').textContent = 'ссылки вида ' + location.origin + '/r/… или /go/…';
+  $('host-line').textContent = 'режимы: /r/… 302, /go/… страница перехода, внешний шортенер';
 
   function load() {
     try {
@@ -201,10 +213,10 @@
       num.className = 'num';
       num.textContent = i + 1;
 
-      if (item.mode === 'page') {
+      if (item.mode === 'page' || item.mode === 'short') {
         const tag = document.createElement('span');
         tag.className = 'tag';
-        tag.textContent = 'go';
+        tag.textContent = item.mode === 'page' ? 'go' : 'short';
         li.append(tag);
       }
 
@@ -223,7 +235,29 @@
         toast(ok ? 'Скопировано' : 'Не удалось скопировать');
       };
 
-      li.append(num, a, btn);
+      li.append(num, a);
+
+      if (item.token && item.mode !== 'short') {
+        const stat = document.createElement('button');
+        stat.textContent = 'Клики';
+        stat.onclick = async () => {
+          stat.disabled = true;
+          try {
+            const r = await fetch('/api/stats?token=' + encodeURIComponent(item.token));
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.message || d.error || ('HTTP ' + r.status));
+            const clicks = d.stats && d.stats[0] ? d.stats[0].clicks : 0;
+            toast('Кликов: ' + clicks);
+          } catch (err) {
+            toast(err.message);
+          } finally {
+            stat.disabled = false;
+          }
+        };
+        li.append(stat);
+      }
+
+      li.append(btn);
       list.appendChild(li);
     });
   }
@@ -247,23 +281,28 @@
       const res = await fetch('/api/make', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ urls: batch, mode }),
+        body: JSON.stringify({ urls: batch, mode, slug: slugInput.value.trim() }),
       });
       const data = await res.json();
 
       if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status));
 
-      const fresh = data.links.map((l) => ({ link: l.url, target: l.target, mode: l.mode, at: Date.now() }));
-      history = fresh.concat(history);
-      save();
-      render();
+      const ok = data.links.filter((l) => l.url);
+      const failed = data.links.filter((l) => !l.url);
+      const fresh = ok.map((l) => ({
+        link: l.url, target: l.target, mode: l.mode, token: l.token, at: Date.now(),
+      }));
+      if (fresh.length) {
+        history = fresh.concat(history);
+        save();
+        render();
+      }
 
       let msg = 'Готово: ' + fresh.length + ' ' + plural(fresh.length, 'ссылка', 'ссылки', 'ссылок') + '.';
-      if (data.invalid && data.invalid.length) {
-        setStatus(msg + ' Пропущено некорректных: ' + data.invalid.length + '.', 'warn');
-      } else {
-        setStatus(msg, 'ok');
-      }
+      const skipped = (data.invalid ? data.invalid.length : 0) + failed.length;
+      if (skipped) msg += ' Пропущено: ' + skipped + '.';
+      if (failed.length) msg += ' ' + (failed[0].error || 'ошибка провайдера');
+      setStatus(msg, skipped ? 'warn' : 'ok');
       if (fresh.length) toast('Ссылки добавлены в историю');
     } catch (err) {
       setStatus('Ошибка: ' + err.message, 'err');
