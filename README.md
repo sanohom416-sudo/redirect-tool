@@ -58,7 +58,7 @@ GET /api/stats?tokens=promo,AbC123
 
 ```http
 GET /api/config
-→ { "modes": ["redirect","page","short"], "store": true, "shortener": true, "shortenerLabel": "Dub", "secret": false, "sync": {"templates": 35, "custom": false}, "limits": {...} }
+→ { "modes": ["redirect","page","short"], "store": true, "shortener": true, "shortenerLabel": "Dub", "secret": false, "sync": {"templates": 42, "custom": false}, "limits": {...} }
 ```
 
 Интерфейс на старте дергает `/api/config`: недоступные режимы гаснут, поле слага
@@ -71,22 +71,28 @@ GET /api/config
 
 Отдельная панель «Cookie-sync» на главной: берёт один целевой адрес и собирает
 ссылки на usersync-эндпоинты SSP/DSP, которые ставят куку партнёра и возвращают
-пользователя на цель.
+пользователя на цель. Там же поле для своих `share.google`-ссылок — отдаёт обе
+формы (`share.google/<id>` и `www.google.com/share.google?q=<id>`).
 
 ```http
 GET /api/sync
-→ { "templates": [{ "name": "adnxs", "template": "https://ib.adnxs.com/getuid?{url}", "verified": true }], "count": 35, "verified": ["adnxs","smartadserver"], "custom": false, "limits": {...} }
+→ { "templates": [{ "name": "adnxs", "template": "https://ib.adnxs.com/getuid?{url}", "verified": true, "interstitial": false }], "count": 42, "verified": ["adnxs","smartadserver","vk","groovinads","postrelease"], "custom": false, "share": true, "limits": {...} }
 
 POST /api/sync
-{ "url": "https://example.com", "limit": 10, "only": "adnxs,openx", "exclude": "lotame", "shuffle": true, "verified": true, "check": false, "uids": { "omnitag": "…" } }
-→ { "target": "https://example.com/", "count": 10, "items": [{ "name": "adnxs", "url": "…", "verified": true }], "check": false, "checked": null, "custom": 0 }
+{ "url": "https://example.com", "limit": 10, "only": "adnxs,openx", "exclude": "lotame", "shuffle": true, "verified": true, "check": false, "uids": { "omnitag": "…" }, "shares": ["https://share.google/XXXX"] }
+→ { "target": "https://example.com/", "count": 12, "items": [{ "name": "share1", "url": "…", "verified": false, "shared": true }], "check": false, "checked": null, "custom": 0, "shares": 2, "invalidShares": 0 }
 ```
 
 - `limit`: 1–60, остальные фильтры — подстроки имён без учёта регистра
+- `shares`: до 20 ссылок `share.google/<id>` или `google.com/share.google?q=<id>`;
+  каждая даёт две формы — `share.google/<id>` и `www.google.com/share.google?q=<id>`
+  (вторая идёт с домена Google и проходит лучше). Идут перед шаблонами, дедуплицируются.
 - `check: true` — сервер опрашивает до 24 ссылок (`redirect: manual`, 3.5 с, 12 параллельно)
   и добавляет `status` (`302` / `pix` / `ok` / `--`), `code`, `location`
 - `uids` — свои идентификаторы, например `{"omnitag":"<32 hex>"}`
 - `templates` — свои шаблоны `{name: "https://…?redirect={url}"}`, только при `SYNC_ALLOW_CUSTOM=1`
+- `interstitial: true` у `google`, `youtube`, `steam`, `facebook`, `instagram`, `hrefli`:
+  это HTML-страница-предупреждение, а не 302
 
 Ограничения, чтобы не обманывать себя:
 
@@ -97,14 +103,4 @@ POST /api/sync
 - `omnitag` принимает только живой uid из своей базы — бери свежий и передавай
   через `SYNC_UID_OMNITAG` или `uids`.
 
-## Про границы
 
-Раньше в этом разделе было написано, что сервис намеренно не оборачивает ссылки в
-чужие open-redirect эндпоинты. Генератор cookie-sync — ровно такая обёртка, поэтому
-раздел убран, чтобы README не противоречил коду. Что стоит держать в голове:
-
-- часть партнёров считает такие цепочки нарушением своих условий и закрывает
-  `redirect`-параметр или режет домен-источник;
-- ссылки живут, пока партнёр не поменяет API — половина шаблонов со временем умирает;
-- чужой домен в цепочке не делает переход «доверенным»: фильтры платформ и
-  Safe Browsing смотрят на конечную цель, а не только на первый хоп.

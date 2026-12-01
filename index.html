@@ -73,6 +73,8 @@
   .seg button:hover{color:var(--text)}
   .tag{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);
     border:1px solid var(--line);border-radius:6px;padding:1px 6px;flex:none}
+  .tag.web{color:var(--warn);border-color:rgba(251,191,36,.35)}
+  .tag.share{color:var(--ok);border-color:rgba(52,211,153,.3)}
   button.primary:disabled{opacity:.55;cursor:not-allowed;filter:none}
   button.ghost-danger{color:var(--bad);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08)}
   .hint{color:var(--muted);font-size:12.5px;margin-top:10px}
@@ -160,6 +162,7 @@
     </div>
 
     <textarea id="sync-url" style="min-height:64px" placeholder="Целевой адрес, куда вернуть пользователя&#10;https://example.com/page"></textarea>
+    <textarea id="sync-share" style="min-height:56px;margin-top:10px" placeholder="Свои share.google-ссылки, по одной на строку (опц.)&#10;https://share.google/XXXX"></textarea>
     <div class="row">
       <div class="field">
         <label for="sync-limit">Кол-во</label>
@@ -181,7 +184,7 @@
       <button id="sync-check">Проверить статусы</button>
       <button id="sync-copy">Копировать всё</button>
     </div>
-    <div class="hint">Ссылки на usersync-эндпоинты SSP/DSP: ставят куку партнёра и возвращают пользователя на целевой адрес. Часть эндпоинтов отвечает пикселем, а не 302, и без валидных <code>pubId</code> может отдавать ошибку — это нормально. Свой uid: <code>{"uids":{"omnitag":"…"}}</code> в API.</div>
+    <div class="hint">Ссылки на usersync-эндпоинты SSP/DSP: ставят куку партнёра и возвращают пользователя на целевой адрес. Часть эндпоинтов отвечает пикселем, а не 302, и без валидных <code>pubId</code> может отдавать ошибку — это нормально. Свой uid: <code>{"uids":{"omnitag":"…"}}</code> в API. Поле share.google принимает <code>share.google/&lt;id&gt;</code> или <code>google.com/share.google?q=&lt;id&gt;</code> и отдаёт обе формы.</div>
     <div id="sync-status" class="status"></div>
     <ul id="sync-list" class="list" style="margin-top:12px"></ul>
   </section>
@@ -501,6 +504,19 @@
 
       li.append(num, tag);
 
+      if (item.shared) {
+        const kind = document.createElement('span');
+        kind.className = 'tag share';
+        kind.textContent = 'share';
+        li.append(kind);
+      } else if (item.interstitial) {
+        const kind = document.createElement('span');
+        kind.className = 'tag web';
+        kind.textContent = 'web';
+        kind.title = 'HTML-страница-предупреждение, а не 302';
+        li.append(kind);
+      }
+
       if (item.status) {
         const st = document.createElement('span');
         const kind = item.status === '302' ? 's302' : item.status === '--' ? 'sbad' : 'spix';
@@ -544,6 +560,7 @@
       shuffle: $('sync-shuffle').checked,
       verified: $('sync-verified').checked,
       check,
+      shares: $('sync-share').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
     };
 
     const btn = check ? $('sync-check') : $('sync-generate');
@@ -571,6 +588,8 @@
         msg += '.';
       }
       if (data.custom) msg += ' Кастомных шаблонов: ' + data.custom + '.';
+      if (data.shares) msg += ' Share-ссылок: ' + data.shares + '.';
+      if (data.invalidShares) msg += ' Отброшено share: ' + data.invalidShares + '.';
       setStatus(msg, 'ok');
     } catch (err) {
       setStatus('Ошибка: ' + err.message, 'err');
