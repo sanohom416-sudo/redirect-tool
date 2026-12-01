@@ -40,14 +40,22 @@
 
 ```http
 POST /api/make
-{ "urls": ["https://example.com"], "mode": "page", "slug": "promo", "ttl": 86400 }
-→ { "links": [{ "url": "...", "target": "...", "token": "promo", "mode": "page" }], "invalid": [], "count": 1 }
+{ "urls": ["https://example.com"], "mode": "page", "slug": "promo", "ttl": 86400,
+  "obfuscate": true, "obfuscationLevel": "max" }
+→ { "links": [{ "url": "...", "target": "...", "token": "...", "mode": "page", "obfuscation": "max" }], "invalid": [], "count": 1, "obfuscation": "max" }
 ```
 
 - `mode`: `redirect` | `page` | `short`, по умолчанию `redirect`
 - `slug`: только для одной ссылки, нужен Upstash
 - `ttl`: секунды, до 90 дней, `0` — без срока
+- `obfuscate`: `true`, чтобы скрыть целевой адрес внутри токена
+- `obfuscationLevel`: `light` (XOR + base64url), `medium` (deflate + XOR),
+  `max` (AES-256-GCM, ключ из `REDIRECT_SECRET`, без него — встроенный).
+  Слаг и режим `short` не обфусцируются: адрес и так лежит на сервере/у провайдера
 - максимум 200 ссылок за запрос, каждая до 2048 символов, только `http/https`
+
+Токены обфускации имеют префиксы: `o1.` — light, `o2.` — medium, `s1.` — max.
+Старые токены без префикса продолжают работать.
 
 ```http
 GET /api/stats?token=promo
@@ -57,37 +65,32 @@ GET /api/stats?tokens=promo,AbC123
 
 ```http
 GET /api/config
-→ { "modes": ["redirect","page","short"], "store": true, "shortener": true, "shortenerLabel": "Dub", "secret": false, "sync": {"templates": 41, "custom": false}, "limits": {...} }
+→ { "modes": ["redirect","page","short"], "store": true, "shortener": true, "shortenerLabel": "Dub", "secret": false, "obfuscation": {"levels": ["light","medium","max"], "defaultLevel": "max"}, "sync": {"templates": 41, "custom": false}, "limits": {...} }
 ```
 
-Интерфейс на старте дергает `/api/config`: недоступные режимы гаснут, поле слага
-блокируется, если хранилище не настроено.
+Интерфейс на старте дергает `/api/config`, чтобы понять, доступно ли хранилище:
+если нет, поле слага блокируется.
 
 Клики пишутся в `clicks:<token>` при каждом переходе через `/r/` и `/go/`.
-Для режима `short` статистика — в панели Dub.
+Режим `short` остаётся в API, но в интерфейсе его больше нет.
 
 ## Cookie-sync (usersync)
 
 Режим «Cookie-sync» в генераторе: берёт один целевой адрес и собирает ссылки на
 usersync-эндпоинты SSP/DSP, которые ставят куку партнёра и возвращают пользователя
 на цель. Результат попадает в общую «Историю» — так же, как обычные редиректы:
-сохраняется в `localStorage`, копируется и очищается вместе с ними. Там же поле
-для своих `share.google`-ссылок — отдаёт обе формы
-(`share.google/<id>` и `www.google.com/share.google?q=<id>`).
+сохраняется в `localStorage`, копируется и очищается вместе с ними.
 
 ```http
 GET /api/sync
-→ { "templates": [{ "name": "adnxs", "template": "https://ib.adnxs.com/getuid?{url}", "verified": true, "interstitial": false }], "count": 41, "verified": ["adnxs","smartadserver","vk","groovinads","postrelease"], "custom": false, "share": true, "limits": {...} }
+→ { "templates": [{ "name": "adnxs", "template": "https://ib.adnxs.com/getuid?{url}", "verified": true, "interstitial": false }], "count": 41, "verified": ["adnxs","smartadserver","vk","groovinads","postrelease"], "custom": false, "limits": {...} }
 
 POST /api/sync
-{ "url": "https://example.com", "limit": 10, "only": "adnxs,openx", "exclude": "lotame", "shuffle": true, "verified": true, "check": false, "uids": { "myid": "…" }, "shares": ["https://share.google/XXXX"] }
-→ { "target": "https://example.com/", "count": 12, "items": [{ "name": "share1", "url": "…", "verified": false, "shared": true }], "check": false, "checked": null, "custom": 0, "shares": 2, "invalidShares": 0 }
+{ "url": "https://example.com", "limit": 10, "only": "adnxs,openx", "exclude": "lotame", "shuffle": true, "verified": true, "check": false, "uids": { "myid": "…" } }
+→ { "target": "https://example.com/", "count": 12, "items": [{ "name": "adnxs", "url": "…", "verified": true, "interstitial": false }], "check": false, "checked": null, "custom": 0 }
 ```
 
 - `limit`: 1–60, остальные фильтры — подстроки имён без учёта регистра
-- `shares`: до 20 ссылок `share.google/<id>` или `google.com/share.google?q=<id>`;
-  каждая даёт две формы — `share.google/<id>` и `www.google.com/share.google?q=<id>`
-  (вторая идёт с домена Google и проходит лучше). Идут перед шаблонами, дедуплицируются.
 - `check: true` — сервер опрашивает до 24 ссылок (`redirect: manual`, 3.5 с, 12 параллельно)
   и добавляет `status` (`302` / `pix` / `ok` / `--`), `code`, `location`
 - `uids` — свои идентификаторы для плейсхолдеров, например `{"myid":"abc123"}`

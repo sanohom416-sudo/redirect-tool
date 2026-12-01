@@ -123,7 +123,6 @@
     display:block;margin-bottom:7px;font-size:11px;font-weight:600;
     letter-spacing:.09em;text-transform:uppercase;color:var(--faint);
   }
-  .label-note{font-weight:400;letter-spacing:0;text-transform:none;color:var(--faint);font-size:11.5px}
   textarea{
     display:block;width:100%;min-height:120px;resize:vertical;
     background:var(--surface-2);color:var(--text);
@@ -150,6 +149,41 @@
   .field{display:flex;flex-direction:column;gap:6px;min-width:0}
   .field label{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
   .grow{flex:1}
+
+  .obf{
+    margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px;
+    background:var(--surface-2);
+  }
+  .obf-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .obf-title{display:block;font-size:13px;font-weight:600;line-height:1.3}
+  .obf-sub{display:block;margin-top:3px;color:var(--faint);font-size:11.5px;line-height:1.4}
+  .switch{display:inline-flex;flex:none;cursor:pointer;position:relative}
+  .switch input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+  .switch-ui{
+    display:block;width:44px;height:24px;border-radius:999px;position:relative;
+    background:var(--surface-3);border:1px solid var(--line-2);transition:background .18s,border-color .18s;
+  }
+  .switch-ui::after{
+    content:"";position:absolute;top:50%;left:3px;width:18px;height:18px;border-radius:50%;
+    background:var(--muted);transform:translateY(-50%);transition:left .18s,background .18s;
+  }
+  .switch input:checked + .switch-ui{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent;
+  }
+  .switch input:checked + .switch-ui::after{left:21px;background:#fff}
+  .switch input:focus-visible + .switch-ui{outline:2px solid var(--accent);outline-offset:2px}
+  .obf-level{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-top:12px;padding-top:12px;border-top:1px solid var(--line);
+  }
+  .obf-level label{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+  .obf-level select{
+    height:38px;min-width:190px;background:var(--surface);color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:0 10px;
+    font:13px "Segoe UI",system-ui,sans-serif;outline:none;cursor:pointer;
+    transition:border-color .15s,box-shadow .15s;
+  }
+  .obf-level select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
   button{
     display:inline-flex;align-items:center;justify-content:center;gap:7px;
@@ -345,9 +379,30 @@
           <button id="generate" class="primary" type="button">Сгенерировать</button>
         </div>
 
+        <div class="obf">
+          <div class="obf-row">
+            <div>
+              <span class="obf-title">Обфускация ссылок</span>
+              <span class="obf-sub" id="obf-note">Прячет целевой адрес внутри токена</span>
+            </div>
+            <label class="switch" title="Включить обфускацию">
+              <input id="obf-on" type="checkbox" role="switch" aria-label="Обфускация ссылок">
+              <span class="switch-ui" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="obf-level" id="obf-level-wrap" hidden>
+            <label for="obf-level">Уровень обфускации</label>
+            <select id="obf-level">
+              <option value="light">Лёгкая</option>
+              <option value="medium">Средняя</option>
+              <option value="max" selected>Максимальная</option>
+            </select>
+          </div>
+        </div>
+
         <details class="hint">
           <summary>Как это работает</summary>
-          <div>Каждая строка — целевой адрес. «Кол-во» — сколько ссылок сделать на каждый адрес (макс. 200 за раз). Слаг даёт короткий путь <code>/r/имя</code> или <code>/go/имя</code> и требует хранилище. Ctrl+Enter — генерация.</div>
+          <div>Каждая строка — целевой адрес. «Кол-во» — сколько ссылок сделать на каждый адрес (макс. 200 за раз). Слаг даёт короткий путь <code>/r/имя</code> или <code>/go/имя</code> и требует хранилище. Обфускация меняет токен: «лёгкая» прячет JSON, «средняя» ещё и сжимает, «максимальная» шифрует AES-256-GCM. Ctrl+Enter — генерация.</div>
         </details>
         <div id="status" class="status" role="status" aria-live="polite"></div>
       </div>
@@ -358,10 +413,6 @@
         <div class="field-block">
           <label class="label" for="sync-url">Куда вернуть пользователя</label>
           <textarea id="sync-url" style="min-height:64px" placeholder="https://example.com/page"></textarea>
-        </div>
-        <div class="field-block">
-          <label class="label" for="sync-share">share.google <span class="label-note">— опционально, по одной на строку</span></label>
-          <textarea id="sync-share" style="min-height:56px" placeholder="https://share.google/XXXX"></textarea>
         </div>
 
         <div class="row">
@@ -388,7 +439,7 @@
 
         <details class="hint">
           <summary>Что за ссылки и почему часть не работает</summary>
-          <div>Usersync-эндпоинты SSP/DSP ставят куку партнёра и возвращают пользователя на целевой адрес. Часть отвечает пикселем, а не 302, и без валидных <code>pubId</code> может отдавать ошибку — это нормально. Поле share.google принимает <code>share.google/&lt;id&gt;</code> или <code>google.com/share.google?q=&lt;id&gt;</code> и отдаёт обе формы. Свои uid: <code>{"uids":{"myid":"…"}}</code> в API.</div>
+          <div>Usersync-эндпоинты SSP/DSP ставят куку партнёра и возвращают пользователя на целевой адрес. Часть отвечает пикселем, а не 302, и без валидных <code>pubId</code> может отдавать ошибку — это нормально. Свои uid: <code>{"uids":{"myid":"…"}}</code> в API.</div>
         </details>
         <div id="sync-status" class="status" role="status" aria-live="polite"></div>
       </div>
@@ -430,6 +481,31 @@
   let storeOn = false;
 
   const slugInput = document.getElementById('slug');
+  const obfOn = $('obf-on');
+  const obfLevel = $('obf-level');
+  const obfWrap = $('obf-level-wrap');
+  const OBF_STORAGE = 'unc-obfuscation-v1';
+
+  function saveObf() {
+    obfWrap.hidden = !obfOn.checked;
+    try {
+      localStorage.setItem(OBF_STORAGE, JSON.stringify({
+        on: obfOn.checked,
+        level: obfLevel.value,
+      }));
+    } catch {}
+  }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(OBF_STORAGE) || 'null');
+    if (saved) {
+      obfOn.checked = saved.on === true;
+      if (['light', 'medium', 'max'].includes(saved.level)) obfLevel.value = saved.level;
+    }
+  } catch {}
+  obfOn.onchange = saveObf;
+  obfLevel.onchange = saveObf;
+  saveObf();
 
   function setMode(next) {
     mode = next;
@@ -451,6 +527,9 @@
     .then((r) => r.json())
     .then((cfg) => {
       storeOn = Boolean(cfg.store);
+      if (!cfg.secret) {
+        $('obf-note').textContent = 'Прячет адрес в токене · без REDIRECT_SECRET ключ встроенный';
+      }
       if (!storeOn) {
         slugInput.disabled = true;
         slugInput.placeholder = 'нужен Upstash';
@@ -603,7 +682,13 @@
       const res = await fetch('/api/make', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ urls: batch, mode, slug: slugInput.value.trim() }),
+        body: JSON.stringify({
+          urls: batch,
+          mode,
+          slug: slugInput.value.trim(),
+          obfuscate: obfOn.checked,
+          obfuscationLevel: obfLevel.value,
+        }),
       });
       const data = await res.json();
 
@@ -621,6 +706,10 @@
       }
 
       let msg = 'Готово: ' + fresh.length + ' ' + plural(fresh.length, 'ссылка', 'ссылки', 'ссылок') + '.';
+      const obfLabels = { light: 'лёгкая', medium: 'средняя', max: 'максимальная' };
+      if (obfOn.checked && obfLabels[data.obfuscation]) {
+        msg += ' Обфускация: ' + obfLabels[data.obfuscation] + '.';
+      }
       const skipped = (data.invalid ? data.invalid.length : 0) + failed.length;
       if (skipped) msg += ' Пропущено: ' + skipped + '.';
       if (failed.length) msg += ' ' + (failed[0].error || 'ошибка провайдера');
@@ -712,7 +801,6 @@
       shuffle: $('sync-shuffle').checked,
       verified: $('sync-verified').checked,
       check,
-      shares: $('sync-share').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
     };
 
     const btn = $('sync-generate');
@@ -748,8 +836,6 @@
         msg += '.';
       }
       if (data.custom) msg += ' Кастомных шаблонов: ' + data.custom + '.';
-      if (data.shares) msg += ' Share-ссылок: ' + data.shares + '.';
-      if (data.invalidShares) msg += ' Отброшено share: ' + data.invalidShares + '.';
       setStatus(msg, 'ok');
     } catch (err) {
       setStatus('Ошибка: ' + err.message, 'err');

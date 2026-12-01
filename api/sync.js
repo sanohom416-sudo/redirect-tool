@@ -8,11 +8,9 @@ import {
   normalizeTarget,
   sanitizeTemplates,
   sanitizeUids,
-  shareVariants,
 } from '../lib/syncs.js';
 
 const MAX_ITEMS = 60;
-const MAX_SHARES = 20;
 const MAX_CHECK = 24;
 const PROBE_TIMEOUT = 3500;
 const PROBE_WORKERS = 12;
@@ -108,8 +106,7 @@ export default async function handler(req, res) {
       count: Object.keys(TEMPLATES).length,
       verified: [...VERIFIED],
       custom: allowCustom(),
-      share: true,
-      limits: { items: MAX_ITEMS, shares: MAX_SHARES, check: MAX_CHECK, urlLength: 2048 },
+      limits: { items: MAX_ITEMS, check: MAX_CHECK, urlLength: 2048 },
     });
   }
 
@@ -161,28 +158,8 @@ export default async function handler(req, res) {
     selected = selected.slice(0, MAX_ITEMS);
   }
 
-  const shareInput = Array.isArray(body.shares) ? body.shares.slice(0, MAX_SHARES) : [];
-  const shareItems = [];
-  let invalidShares = 0;
-  shareInput.forEach((raw, i) => {
-    const variants = shareVariants(raw);
-    if (!variants.length) {
-      invalidShares += 1;
-      return;
-    }
-    variants.forEach((url, j) => {
-      shareItems.push({
-        name: j === 0 ? `share${i + 1}` : `share${i + 1}b`,
-        url,
-        verified: false,
-        interstitial: false,
-        shared: true,
-      });
-    });
-  });
-
-  if (!selected.length && !shareItems.length) {
-    return bad(res, 400, 'no_templates', 'Ничего не выбрано — проверь only/exclude/verified/shares');
+  if (!selected.length) {
+    return bad(res, 400, 'no_templates', 'Ничего не выбрано — проверь only/exclude/verified');
   }
 
   const uids = sanitizeUids(body.uids);
@@ -192,10 +169,7 @@ export default async function handler(req, res) {
     url: fillTemplate(pool[name], target, uids),
     verified: VERIFIED.has(name),
     interstitial: INTERSTITIAL.has(name),
-    shared: false,
   }));
-
-  items = shareItems.concat(items);
 
   const seen = new Set();
   items = items.filter((item) => {
@@ -223,7 +197,5 @@ export default async function handler(req, res) {
     check: body.check === true,
     checked,
     custom,
-    shares: shareItems.length,
-    invalidShares,
   });
 }

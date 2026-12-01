@@ -1,4 +1,4 @@
-import { encode } from '../lib/token.js';
+import { encode, OBFUSCATION_LEVELS } from '../lib/token.js';
 import { kvSet, storeReady } from '../lib/store.js';
 import { shorten, shortenerReady, shortenerLabel } from '../lib/shorten.js';
 
@@ -66,6 +66,9 @@ export default async function handler(req, res) {
   const ttl = Number.isFinite(Number(body.ttl))
     ? Math.min(Math.max(Math.trunc(Number(body.ttl)), 0), MAX_TTL_SECONDS)
     : 0;
+  const obfuscation = body.obfuscate === true
+    ? (OBFUSCATION_LEVELS.includes(body.obfuscationLevel) ? body.obfuscationLevel : 'max')
+    : 'none';
 
   if (mode === 'short' && !shortenerReady()) {
     return bad(
@@ -94,6 +97,8 @@ export default async function handler(req, res) {
     }
   }
 
+  const effectiveObfuscation = slug || mode === 'short' ? 'none' : obfuscation;
+
   const base = origin(req);
   const links = [];
   const invalid = [];
@@ -108,7 +113,7 @@ export default async function handler(req, res) {
     if (mode === 'short') {
       try {
         const url = await shorten(target);
-        links.push({ target, url, mode, ttl: 0, token: null });
+        links.push({ target, url, mode, ttl: 0, token: null, obfuscation: 'none' });
       } catch (err) {
         links.push({ target, url: null, mode, error: err.message });
       }
@@ -122,14 +127,14 @@ export default async function handler(req, res) {
         ttl,
       );
       if (saved) {
-        links.push({ target, token: slug, mode, ttl, url: `${base}/${prefix}/${slug}` });
+        links.push({ target, token: slug, mode, ttl, url: `${base}/${prefix}/${slug}`, obfuscation: 'none' });
         continue;
       }
       return bad(res, 502, 'store_failed', 'Хранилище не приняло запись, попробуй ещё раз');
     }
 
-    const token = encode({ u: target, t: Date.now() }, ttl ? ttl * 1000 : 0);
-    links.push({ target, token, mode, ttl, url: `${base}/${prefix}/${token}` });
+    const token = encode({ u: target, t: Date.now() }, ttl ? ttl * 1000 : 0, effectiveObfuscation);
+    links.push({ target, token, mode, ttl, url: `${base}/${prefix}/${token}`, obfuscation: effectiveObfuscation });
   }
 
   res.setHeader('Cache-Control', 'no-store');
@@ -138,6 +143,7 @@ export default async function handler(req, res) {
     invalid,
     count: links.filter((l) => l.url).length,
     mode,
+    obfuscation: effectiveObfuscation,
     shortener: mode === 'short' ? shortenerLabel() : null,
   });
 }
