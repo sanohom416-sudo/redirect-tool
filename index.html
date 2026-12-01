@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Редирект-ссылки</title>
+<style>
+  :root{
+    --bg:#0e0c14; --panel:#17141f; --panel-2:#1d1928; --line:#2a2438;
+    --text:#eae6f5; --muted:#8d86a3; --accent:#8b5cf6; --accent-2:#6d3ff0;
+    --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 20% -10%,#241b3a 0%,transparent 60%),var(--bg);
+    color:var(--text); font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif; min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 64px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),#4c1d95);
+    display:grid;place-items:center;font-weight:700;font-size:18px;box-shadow:0 6px 20px rgba(139,92,246,.35)}
+  h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px}
+  header p{margin:0;color:var(--muted);font-size:12.5px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(52,211,153,.12);
+    color:var(--ok);border:1px solid rgba(52,211,153,.25);margin-left:auto}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .panel + .panel{margin-top:18px}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .panel-head h2{font-size:13px;margin:0;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+  textarea{
+    width:100%;min-height:120px;resize:vertical;background:var(--panel-2);color:var(--text);
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:13.5px/1.6 ui-monospace,Consolas,monospace;
+    outline:none;transition:border-color .15s
+  }
+  textarea:focus{border-color:var(--accent)}
+  .row{display:flex;align-items:flex-end;gap:14px;margin-top:14px;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  input[type=number]{
+    width:96px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:9px 12px;font:14px ui-monospace,Consolas,monospace;outline:none
+  }
+  input[type=number]:focus{border-color:var(--accent)}
+  .grow{flex:1}
+  button{
+    font:600 14px "Segoe UI",system-ui,sans-serif;cursor:pointer;border-radius:11px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--text);padding:10px 16px;transition:.15s
+  }
+  button:hover{border-color:#3d3554;background:#221d2f}
+  button.primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent;
+    box-shadow:0 8px 24px rgba(109,63,240,.35);padding:11px 20px
+  }
+  button.primary:hover{filter:brightness(1.08)}
+  .seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+  .seg button{border:0;background:transparent;padding:7px 13px;border-radius:8px;font-size:12.5px;color:var(--muted)}
+  .seg button.on{background:#2b2340;color:var(--text);box-shadow:inset 0 0 0 1px #3c3156}
+  .seg button:hover{color:var(--text)}
+  .tag{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);
+    border:1px solid var(--line);border-radius:6px;padding:1px 6px;flex:none}
+  button.primary:disabled{opacity:.55;cursor:not-allowed;filter:none}
+  button.ghost-danger{color:var(--bad);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08)}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:10px}
+  .list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+  .item{
+    display:flex;align-items:center;gap:12px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;animation:in .18s ease-out
+  }
+  @keyframes in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+  .num{font:12px ui-monospace,Consolas,monospace;color:var(--muted);min-width:22px;text-align:right}
+  .link{flex:1;min-width:0;font:12.5px/1.5 ui-monospace,Consolas,monospace;color:#c9b8ff;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+  .link:hover{text-decoration:underline}
+  .item button{padding:6px 11px;font-size:12px;border-radius:9px}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:26px 0}
+  .status{font-size:12.5px;margin-top:12px;min-height:18px}
+  .status.ok{color:var(--ok)} .status.err{color:var(--bad)} .status.warn{color:var(--warn)}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:#241d35;border:1px solid #3c2f58;color:var(--text);padding:10px 18px;border-radius:11px;
+    font-size:13px;transition:.2s;box-shadow:0 12px 30px rgba(0,0,0,.5)
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:560px){ .row{align-items:stretch} .field input{width:100%} .grow{display:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">↗</div>
+    <div>
+      <h1>Редирект-ссылки</h1>
+      <p id="host-line">ссылки на этом домене</p>
+    </div>
+    <span class="badge">ready</span>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Генерация</h2></div>
+    <textarea id="input" placeholder="Вставь ссылки, по одной на строку&#10;https://example.com/page-1&#10;https://example.com/page-2"></textarea>
+    <div class="row">
+      <div class="field">
+        <label for="count">Кол-во</label>
+        <input id="count" type="number" min="1" max="200" value="10">
+      </div>
+      <div class="grow"></div>
+      <div class="seg" id="mode">
+        <button data-mode="redirect" class="on">Редирект 302</button>
+        <button data-mode="page">Страница перехода</button>
+      </div>
+      <button id="generate" class="primary">Сгенерировать</button>
+    </div>
+    <div class="hint">Каждая строка — целевой адрес. «Кол-во» — сколько ссылок сделать на каждый адрес (макс. 200 за раз).</div>
+    <div id="status" class="status"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>История <span id="total" style="color:var(--muted);font-weight:400">(0)</span></h2>
+      <div style="display:flex;gap:8px">
+        <button id="copy-all">Копировать всё</button>
+        <button id="clear" class="ghost-danger">Очистить</button>
+      </div>
+    </div>
+    <ul id="list" class="list"></ul>
+    <div id="empty" class="empty">Пока пусто — сгенерируй первую пачку ссылок.</div>
+  </section>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'redirect-history-v1';
+  const $ = (id) => document.getElementById(id);
+  const input = $('input');
+  const count = $('count');
+  const list = $('list');
+  const empty = $('empty');
+  const total = $('total');
+  const status = $('status');
+  const toastEl = $('toast');
+
+  let history = load();
+  let mode = 'redirect';
+
+  document.querySelectorAll('#mode button').forEach((btn) => {
+    btn.onclick = () => {
+      mode = btn.dataset.mode;
+      document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b === btn));
+    };
+  });
+
+  $('host-line').textContent = 'ссылки вида ' + location.origin + '/r/… или /go/…';
+
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      return Array.isArray(data) ? data : [];
+    } catch { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(0, 500))); } catch {}
+  }
+  function setStatus(text, kind) {
+    status.textContent = text || '';
+    status.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('show'), 1400);
+  }
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }
+  }
+
+  function render() {
+    list.innerHTML = '';
+    total.textContent = '(' + history.length + ')';
+    empty.style.display = history.length ? 'none' : 'block';
+
+    history.forEach((item, i) => {
+      const li = document.createElement('li');
+      li.className = 'item';
+
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = i + 1;
+
+      if (item.mode === 'page') {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = 'go';
+        li.append(tag);
+      }
+
+      const a = document.createElement('a');
+      a.className = 'link';
+      a.href = item.link;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = item.link;
+      a.title = item.link + '\n→ ' + item.target;
+
+      const btn = document.createElement('button');
+      btn.textContent = 'Копировать';
+      btn.onclick = async () => {
+        const ok = await copy(item.link);
+        toast(ok ? 'Скопировано' : 'Не удалось скопировать');
+      };
+
+      li.append(num, a, btn);
+      list.appendChild(li);
+    });
+  }
+
+  $('generate').onclick = async () => {
+    const urls = input.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    if (!urls.length) return setStatus('Вставь хотя бы одну ссылку.', 'err');
+
+    const perLink = Math.min(200, Math.max(1, parseInt(count.value, 10) || 1));
+    const batch = [];
+    for (const url of urls) for (let i = 0; i < perLink; i++) batch.push(url);
+
+    if (batch.length > 200) return setStatus('Слишком много: максимум 200 ссылок за раз.', 'err');
+
+    const btn = $('generate');
+    btn.disabled = true;
+    btn.textContent = 'Генерация…';
+    setStatus('');
+
+    try {
+      const res = await fetch('/api/make', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ urls: batch, mode }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status));
+
+      const fresh = data.links.map((l) => ({ link: l.url, target: l.target, mode: l.mode, at: Date.now() }));
+      history = fresh.concat(history);
+      save();
+      render();
+
+      let msg = 'Готово: ' + fresh.length + ' ' + plural(fresh.length, 'ссылка', 'ссылки', 'ссылок') + '.';
+      if (data.invalid && data.invalid.length) {
+        setStatus(msg + ' Пропущено некорректных: ' + data.invalid.length + '.', 'warn');
+      } else {
+        setStatus(msg, 'ok');
+      }
+      if (fresh.length) toast('Ссылки добавлены в историю');
+    } catch (err) {
+      setStatus('Ошибка: ' + err.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Сгенерировать';
+    }
+  };
+
+  $('copy-all').onclick = async () => {
+    if (!history.length) return setStatus('История пуста.', 'warn');
+    const ok = await copy(history.map((h) => h.link).join('\n'));
+    toast(ok ? 'Все ссылки скопированы' : 'Не удалось скопировать');
+  };
+
+  $('clear').onclick = () => {
+    if (!history.length) return;
+    if (!confirm('Очистить историю ссылок?')) return;
+    history = [];
+    save();
+    render();
+    setStatus('История очищена.', 'ok');
+  };
+
+  function plural(n, one, few, many) {
+    const mod10 = n % 10, mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+    return many;
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

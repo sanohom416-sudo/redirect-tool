@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/r/:token", "destination": "/api/r?token=:token" },
+    { "source": "/go/:token", "destination": "/api/go?token=:token" }
+  ]
+}
