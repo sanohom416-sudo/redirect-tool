@@ -55,6 +55,18 @@
     box-shadow:0 8px 24px rgba(109,63,240,.35);padding:11px 20px
   }
   button.primary:hover{filter:brightness(1.08)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:16px}
+  .card{display:flex;align-items:center;gap:10px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:14px;padding:11px 12px;text-align:left;cursor:pointer;transition:.15s}
+  .card:hover:not(:disabled){border-color:#3d3554;background:#221d2f}
+  .card.on{border-color:var(--accent);background:#1b1628;box-shadow:0 0 0 1px var(--accent),0 10px 26px rgba(139,92,246,.22)}
+  .card:disabled{opacity:.5;cursor:not-allowed}
+  .card .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:#241d35;font-size:16px;flex:none}
+  .card b{display:block;font-size:13.5px;font-weight:600}
+  .card i{display:flex;align-items:center;gap:6px;font-style:normal;font-size:11px;color:var(--muted);margin-top:2px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block;flex:none}
+  .dot.off{background:var(--warn)}
   .seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
   .seg button{border:0;background:transparent;padding:7px 13px;border-radius:8px;font-size:12.5px;color:var(--muted)}
   .seg button.on{background:#2b2340;color:var(--text);box-shadow:inset 0 0 0 1px #3c3156}
@@ -64,6 +76,14 @@
   button.primary:disabled{opacity:.55;cursor:not-allowed;filter:none}
   button.ghost-danger{color:var(--bad);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08)}
   .hint{color:var(--muted);font-size:12.5px;margin-top:10px}
+  .check{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);
+    padding-bottom:9px;cursor:pointer;user-select:none}
+  .check input{accent-color:var(--accent);margin:0}
+  .badge-st{font:11px/1 ui-monospace,Consolas,monospace;padding:3px 7px;border-radius:6px;flex:none;
+    border:1px solid var(--line);color:var(--muted)}
+  .badge-st.s302{color:var(--ok);border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.08)}
+  .badge-st.spix{color:var(--warn);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.08)}
+  .badge-st.sbad{color:var(--bad);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}
   .list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
   .item{
     display:flex;align-items:center;gap:12px;background:var(--panel-2);border:1px solid var(--line);
@@ -100,6 +120,22 @@
 
   <section class="panel">
     <div class="panel-head"><h2>Генерация</h2></div>
+
+    <div class="cards" id="mode">
+      <button class="card on" data-mode="redirect">
+        <span class="ico">↗</span>
+        <span><b>Редирект 302</b><i><span class="dot"></span>Ready</i></span>
+      </button>
+      <button class="card" data-mode="page">
+        <span class="ico">▣</span>
+        <span><b>Страница перехода</b><i><span class="dot"></span>Ready</i></span>
+      </button>
+      <button class="card" data-mode="short">
+        <span class="ico">✂</span>
+        <span><b>Dub (короткая)</b><i><span class="dot off"></span><span id="short-status">проверка…</span></i></span>
+      </button>
+    </div>
+
     <textarea id="input" placeholder="Вставь ссылки, по одной на строку&#10;https://example.com/page-1&#10;https://example.com/page-2"></textarea>
     <div class="row">
       <div class="field">
@@ -111,15 +147,43 @@
         <input id="slug" type="text" placeholder="youtube-1" autocomplete="off" spellcheck="false">
       </div>
       <div class="grow"></div>
-      <div class="seg" id="mode">
-        <button data-mode="redirect" class="on">Редирект 302</button>
-        <button data-mode="page">Страница перехода</button>
-        <button data-mode="short">Короткая ссылка</button>
-      </div>
       <button id="generate" class="primary">Сгенерировать</button>
     </div>
-    <div class="hint">Каждая строка — целевой адрес. «Кол-во» — сколько ссылок сделать на каждый адрес (макс. 200 за раз).</div>
+    <div class="hint">Каждая строка — целевой адрес. «Кол-во» — сколько ссылок сделать на каждый адрес (макс. 200 за раз). Слаг даёт короткий путь <code>/r/имя</code> или <code>/go/имя</code> и требует хранилище.</div>
     <div id="status" class="status"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Cookie-sync</h2>
+      <span class="tag" id="sync-count">шаблоны…</span>
+    </div>
+
+    <textarea id="sync-url" style="min-height:64px" placeholder="Целевой адрес, куда вернуть пользователя&#10;https://example.com/page"></textarea>
+    <div class="row">
+      <div class="field">
+        <label for="sync-limit">Кол-во</label>
+        <input id="sync-limit" type="number" min="1" max="60" value="10">
+      </div>
+      <div class="field">
+        <label for="sync-only">Только</label>
+        <input id="sync-only" type="text" placeholder="adnxs, openx" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="sync-exclude">Исключить</label>
+        <input id="sync-exclude" type="text" placeholder="lotame, criteo" autocomplete="off" spellcheck="false">
+      </div>
+      <label class="check"><input id="sync-shuffle" type="checkbox"> Перемешать</label>
+      <label class="check"><input id="sync-verified" type="checkbox"> Только 302</label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="sync-generate" class="primary">Сгенерировать</button>
+      <button id="sync-check">Проверить статусы</button>
+      <button id="sync-copy">Копировать всё</button>
+    </div>
+    <div class="hint">Ссылки на usersync-эндпоинты SSP/DSP: ставят куку партнёра и возвращают пользователя на целевой адрес. Часть эндпоинтов отвечает пикселем, а не 302, и без валидных <code>pubId</code> может отдавать ошибку — это нормально. Свой uid: <code>{"uids":{"omnitag":"…"}}</code> в API.</div>
+    <div id="sync-status" class="status"></div>
+    <ul id="sync-list" class="list" style="margin-top:12px"></ul>
   </section>
 
   <section class="panel">
@@ -150,6 +214,7 @@
 
   let history = load();
   let mode = 'redirect';
+  let storeOn = false;
 
   const slugInput = document.getElementById('slug');
 
@@ -157,10 +222,44 @@
     btn.onclick = () => {
       mode = btn.dataset.mode;
       document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b === btn));
-      slugInput.disabled = mode === 'short';
+      slugInput.disabled = mode === 'short' || !storeOn;
       if (mode === 'short') slugInput.value = '';
     };
   });
+
+  fetch('/api/config')
+    .then((r) => r.json())
+    .then((cfg) => {
+      storeOn = Boolean(cfg.store);
+
+      const shortCard = document.querySelector('[data-mode="short"]');
+      const shortStatus = document.getElementById('short-status');
+      const dot = shortCard.querySelector('.dot');
+
+      if (cfg.shortener) {
+        shortStatus.textContent = (cfg.shortenerLabel || 'API') + ' · ready';
+        dot.classList.remove('off');
+      } else {
+        shortStatus.textContent = 'нет ключа (DUB_TOKEN)';
+        dot.classList.add('off');
+        shortCard.disabled = true;
+        shortCard.title = 'Задай SHORTENER_PROVIDER=dub и DUB_TOKEN в Vercel';
+        if (mode === 'short') {
+          mode = 'redirect';
+          shortCard.classList.remove('on');
+          document.querySelector('[data-mode="redirect"]').classList.add('on');
+        }
+      }
+
+      if (!storeOn) {
+        slugInput.disabled = true;
+        slugInput.placeholder = 'нужен Upstash';
+        slugInput.title = 'Слаги и статистика требуют UPSTASH_REDIS_REST_URL и UPSTASH_REDIS_REST_TOKEN';
+      }
+    })
+    .catch(() => {
+      document.getElementById('short-status').textContent = 'конфиг недоступен';
+    });
 
   $('host-line').textContent = 'режимы: /r/… 302, /go/… страница перехода, внешний шортенер';
 
@@ -335,6 +434,160 @@
   }
 
   render();
+})();
+</script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const list = $('sync-list');
+  const statusEl = $('sync-status');
+  const MAX_ITEMS = 60;
+
+  let items = [];
+
+  function setStatus(text, kind) {
+    statusEl.textContent = text || '';
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function plural(n, one, few, many) {
+    const mod10 = n % 10, mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+    return many;
+  }
+
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }
+  }
+
+  fetch('/api/sync')
+    .then((r) => r.json())
+    .then((d) => {
+      if (!d || !d.count) throw new Error('no data');
+      $('sync-count').textContent = d.count + ' ' + plural(d.count, 'шаблон', 'шаблона', 'шаблонов');
+      if (d.custom) $('sync-count').title = 'кастомные шаблоны включены (SYNC_ALLOW_CUSTOM=1)';
+    })
+    .catch(() => {
+      $('sync-count').textContent = 'шаблоны недоступны';
+    });
+
+  function render() {
+    list.innerHTML = '';
+    items.forEach((item, i) => {
+      const li = document.createElement('li');
+      li.className = 'item';
+
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = i + 1;
+
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = item.name;
+
+      li.append(num, tag);
+
+      if (item.status) {
+        const st = document.createElement('span');
+        const kind = item.status === '302' ? 's302' : item.status === '--' ? 'sbad' : 'spix';
+        st.className = 'badge-st ' + kind;
+        st.textContent = item.code ? item.code + ' ' + item.status : item.status;
+        st.title = item.location || 'без Location';
+        li.append(st);
+      }
+
+      const a = document.createElement('a');
+      a.className = 'link';
+      a.href = item.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = item.url;
+      a.title = item.url;
+
+      const btn = document.createElement('button');
+      btn.textContent = 'Копировать';
+      btn.onclick = async () => {
+        const ok = await copy(item.url);
+        setStatus(ok ? 'Скопировано' : 'Не удалось скопировать', ok ? 'ok' : 'err');
+      };
+
+      li.append(a, btn);
+      list.appendChild(li);
+    });
+  }
+
+  async function request(check) {
+    const url = $('sync-url').value.trim();
+    if (!url) return setStatus('Вставь целевой адрес.', 'err');
+    if (check && !items.length) return setStatus('Сначала сгенерируй ссылки.', 'warn');
+
+    const limit = Math.min(MAX_ITEMS, Math.max(1, parseInt($('sync-limit').value, 10) || 1));
+    const payload = {
+      url,
+      limit,
+      only: $('sync-only').value.trim(),
+      exclude: $('sync-exclude').value.trim(),
+      shuffle: $('sync-shuffle').checked,
+      verified: $('sync-verified').checked,
+      check,
+    };
+
+    const btn = check ? $('sync-check') : $('sync-generate');
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = check ? 'Проверка…' : 'Генерация…';
+    setStatus(check ? 'Опрашиваю эндпоинты…' : '');
+
+    try {
+      const res = await fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || 'HTTP ' + res.status);
+
+      items = data.items || [];
+      render();
+
+      let msg = 'Готово: ' + items.length + ' ' + plural(items.length, 'ссылка', 'ссылки', 'ссылок') + '.';
+      if (data.checked) {
+        msg += ' Проверено: ' + data.checked.checked;
+        if (data.checked.skipped) msg += ' (ещё ' + data.checked.skipped + ' без проверки)';
+        msg += '.';
+      }
+      if (data.custom) msg += ' Кастомных шаблонов: ' + data.custom + '.';
+      setStatus(msg, 'ok');
+    } catch (err) {
+      setStatus('Ошибка: ' + err.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+
+  $('sync-generate').onclick = () => request(false);
+  $('sync-check').onclick = () => request(true);
+
+  $('sync-copy').onclick = async () => {
+    if (!items.length) return setStatus('Список пуст.', 'warn');
+    const ok = await copy(items.map((i) => i.url).join('\n'));
+    setStatus(ok ? 'Все синки скопированы' : 'Не удалось скопировать', ok ? 'ok' : 'err');
+  };
 })();
 </script>
 </body>

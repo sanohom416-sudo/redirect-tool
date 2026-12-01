@@ -1,6 +1,6 @@
 import { encode } from '../lib/token.js';
 import { kvSet, storeReady } from '../lib/store.js';
-import { shorten, shortenerReady, shortenerProvider } from '../lib/shorten.js';
+import { shorten, shortenerReady, shortenerLabel } from '../lib/shorten.js';
 
 const MAX_URLS = 200;
 const MAX_URL_LENGTH = 2048;
@@ -72,7 +72,7 @@ export default async function handler(req, res) {
       res,
       503,
       'shortener_not_configured',
-      'Задай SHORTENER_PROVIDER=bitly|dub и BITLY_TOKEN|DUB_TOKEN в переменных окружения Vercel',
+      'Задай SHORTENER_PROVIDER=dub и DUB_TOKEN в переменных окружения Vercel',
     );
   }
 
@@ -138,6 +138,6 @@ export default async function handler(req, res) {
     invalid,
     count: links.filter((l) => l.url).length,
     mode,
-    shortener: mode === 'short' ? shortenerProvider() : null,
+    shortener: mode === 'short' ? shortenerLabel() : null,
   });
 }
