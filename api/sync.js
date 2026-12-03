@@ -11,6 +11,7 @@ import {
 } from '../lib/syncs.js';
 import { encode, OBFUSCATION_LEVELS } from '../lib/token.js';
 import { readBody, requestOrigin, bad } from '../lib/http.js';
+import { requireAuth } from '../lib/auth.js';
 
 const MAX_ITEMS = 60;
 const MAX_CHECK = 24;
@@ -127,6 +128,8 @@ export default async function handler(req, res) {
       limits: { items: MAX_ITEMS, check: MAX_CHECK, urlLength: 2048 },
     });
   }
+
+  if (!requireAuth(req, res)) return;
 
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');

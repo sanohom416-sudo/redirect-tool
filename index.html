@@ -48,6 +48,51 @@
   }
   [hidden]{display:none!important}
 
+  /* Access gate */
+  body.locked{overflow:hidden}
+  .gate{
+    position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;
+    background:
+      radial-gradient(760px 420px at 50% 0%,rgba(139,92,246,.22),transparent 65%),
+      rgba(9,9,15,.96);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+  }
+  .gate-card{
+    width:100%;max-width:392px;display:flex;flex-direction:column;gap:11px;
+    padding:26px;border:1px solid var(--line-2);border-radius:20px;
+    background:var(--surface);box-shadow:var(--shadow);
+    animation:gateIn .22s ease-out;
+  }
+  @keyframes gateIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .gate-logo{
+    width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    box-shadow:0 12px 26px -12px rgba(139,92,246,.7),inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  .gate-logo svg{width:22px;height:22px}
+  .gate h2{margin:0;font-size:19px;letter-spacing:-.01em}
+  .gate p{margin:4px 0 2px;font-size:13px;color:var(--muted)}
+  .gate-label{font-size:11.5px;font-weight:600;color:var(--muted);margin-top:4px}
+  .gate input{
+    height:44px;width:100%;border-radius:11px;border:1px solid var(--line-2);
+    background:var(--surface-2);color:var(--text);padding:0 14px;
+    font:13.5px/1 ui-monospace,Consolas,monospace;
+  }
+  .gate input:focus{outline:none;border-color:rgba(139,92,246,.6);box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+  .gate button{
+    height:44px;border-radius:11px;border:1px solid rgba(255,255,255,.16);
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
+    font:600 14px/1 inherit;cursor:pointer;
+    box-shadow:0 10px 24px -12px rgba(139,92,246,.8);
+  }
+  .gate button:hover:not(:disabled){filter:brightness(1.08)}
+  .gate button:disabled{opacity:.6;cursor:progress}
+  .gate-error{min-height:17px;font-size:12.5px;color:var(--bad)}
+  .gate-hint{font-size:11.5px;color:var(--faint);text-align:center}
+  button.pill-stat{cursor:pointer;font-family:inherit}
+  button.pill-stat:hover{color:var(--text);border-color:var(--line-2);background:var(--surface-3)}
+
   /* Topbar */
   .topbar{
     position:sticky;top:0;z-index:30;
@@ -157,6 +202,13 @@
     transition:color .15s;
   }
   .mini-clear:hover{color:var(--bad)}
+  .mini-pill{
+    background:var(--accent-soft);border:1px solid rgba(139,92,246,.34);border-radius:7px;
+    padding:2px 8px;color:#c4b5fd;font:600 11px/1.35 inherit;cursor:pointer;
+    transition:background .15s,border-color .15s,color .15s;
+  }
+  .mini-pill:hover:not(:disabled){background:rgba(139,92,246,.24);border-color:rgba(167,139,250,.6);color:#fff}
+  .mini-pill:disabled{opacity:.45;cursor:not-allowed}
   .section-note{margin:-4px 0 14px;color:var(--muted);font-size:12.5px;line-height:1.5}
 
   textarea{
@@ -387,6 +439,28 @@
   .item button.icon-act.copied{color:var(--ok);border-color:rgba(52,211,153,.4);background:var(--ok-soft)}
   .item button.icon-act.del:hover:not(:disabled){color:var(--bad);border-color:rgba(251,113,133,.4);background:var(--bad-soft)}
   .item button.icon-act svg{width:13.5px;height:13.5px}
+  .item button.icon-act.obf-act:hover:not(:disabled){color:var(--ok);border-color:rgba(52,211,153,.4);background:var(--ok-soft)}
+  .item button.icon-act.obf-act.on{color:var(--ok);border-color:rgba(52,211,153,.4);background:var(--ok-soft)}
+  .item.obf-open{border-color:rgba(52,211,153,.35)}
+
+  .obf-panel{
+    display:flex;flex-direction:column;gap:7px;margin-top:2px;padding:8px;
+    border:1px dashed rgba(52,211,153,.3);border-radius:10px;background:var(--ok-soft);
+  }
+  .obf-panel[hidden]{display:none}
+  .obf-panel-label{font-size:11px;font-weight:600;color:var(--muted)}
+  .obf-levels{display:flex;gap:5px}
+  .obf-levels button{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;
+    border:1px solid var(--line);border-radius:8px;background:var(--surface);
+    color:var(--text);font-size:11.5px;font-weight:600;
+  }
+  .obf-levels button span{
+    font:600 9.5px/1 ui-monospace,Consolas,monospace;color:var(--faint);
+    text-transform:uppercase;letter-spacing:.04em;
+  }
+  .obf-levels button:hover:not(:disabled){border-color:rgba(52,211,153,.5);background:var(--surface-2)}
+  .obf-levels button:disabled{opacity:.55;cursor:progress}
 
   .empty{
     display:flex;flex-direction:column;align-items:center;gap:10px;
@@ -430,7 +504,23 @@
   }
 </style>
 </head>
-<body>
+<body class="locked">
+<div class="gate" id="gate">
+  <form class="gate-card" id="gate-form" autocomplete="off">
+    <div class="gate-logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </div>
+    <div>
+      <h2>Доступ по ключу</h2>
+      <p>Введи ключ, который выдал админ. Без ключа генератор и API закрыты.</p>
+    </div>
+    <label class="gate-label" for="gate-key">Ключ доступа</label>
+    <input id="gate-key" type="password" placeholder="unc_…" autocomplete="current-password" spellcheck="false" required>
+    <button id="gate-submit" type="submit">Войти</button>
+    <div class="gate-error" id="gate-error" role="alert" aria-live="polite"></div>
+    <div class="gate-hint">Сессия хранится 7 дней в HttpOnly-cookie</div>
+  </form>
+</div>
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
@@ -445,6 +535,8 @@
     <div class="top-actions">
       <span class="pill-stat sec" id="badge-store" title="Статус хранилища Upstash Redis">stateless</span>
       <span class="pill-stat ok" id="badge-ready"><span class="dot"></span>ready</span>
+      <span class="pill-stat accent" id="badge-role" hidden>guest</span>
+      <button class="pill-stat sec" id="logout" type="button" hidden>выйти</button>
     </div>
   </div>
 </header>
@@ -494,10 +586,6 @@
             <label for="slug">Слаг (опционально)</label>
             <input id="slug" type="text" placeholder="youtube-1" autocomplete="off" spellcheck="false">
           </div>
-          <button id="generate" class="primary" type="button">
-            <span>Сгенерировать</span>
-            <span class="kbd">Ctrl+↵</span>
-          </button>
         </div>
 
         <div class="obf" id="obf-box">
@@ -550,6 +638,13 @@
           </div>
         </div>
 
+        <div class="row actions" id="redirect-actions">
+          <button id="generate" class="primary full" type="button">
+            <span>Сгенерировать</span>
+            <span class="kbd">Ctrl+↵</span>
+          </button>
+        </div>
+
         <details class="hint" id="redirect-hint">
           <summary>Как это работает</summary>
           <div>Каждая строка — целевой адрес. «Кол-во» — сколько ссылок сделать на каждый адрес (макс. 200 за раз). Слаг даёт короткий путь <code>/r/имя</code> или <code>/go/имя</code> и требует хранилище. Обфускация меняет токен: «лёгкая» прячет JSON, «средняя» ещё и сжимает, «максимальная» шифрует AES-256-GCM.</div>
@@ -563,7 +658,11 @@
         <div class="field-block">
           <div class="label-row">
             <label class="label" for="sync-url">Куда вернуть пользователя</label>
-            <button class="mini-clear" id="sync-url-clear" type="button" hidden>Очистить</button>
+            <span class="label-meta">
+              <button class="mini-pill" id="sync-url-obf" type="button" title="Сразу заменить ссылку в поле на обфусцированную /r/токен">Обфусцировать</button>
+              <button class="mini-clear" id="sync-url-undo" type="button" hidden>Исходная</button>
+              <button class="mini-clear" id="sync-url-clear" type="button" hidden>Очистить</button>
+            </span>
           </div>
           <textarea id="sync-url" style="min-height:66px" placeholder="https://example.com/page"></textarea>
         </div>
@@ -589,7 +688,7 @@
           <label class="check" title="До 24 ссылок, 3.5 с на запрос — дольше"><input id="sync-do-check" type="checkbox"> Проверить статусы</label>
         </div>
 
-        <div class="row actions">
+        <div class="row actions" id="sync-actions">
           <button id="sync-generate" class="primary full" type="button">
             <span>Сгенерировать usersync</span>
             <span class="kbd">Ctrl+↵</span>
@@ -638,6 +737,90 @@
   </div>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  const gate = document.getElementById('gate');
+  const form = document.getElementById('gate-form');
+  const keyInput = document.getElementById('gate-key');
+  const submit = document.getElementById('gate-submit');
+  const errorEl = document.getElementById('gate-error');
+  const roleBadge = document.getElementById('badge-role');
+  const logout = document.getElementById('logout');
+
+  let authorized = false;
+
+  function setError(text) {
+    errorEl.textContent = text || '';
+  }
+
+  function unlock(role) {
+    authorized = true;
+    document.body.classList.remove('locked');
+    gate.hidden = true;
+    keyInput.value = '';
+    setError('');
+    roleBadge.textContent = role === 'admin' ? 'admin' : 'guest';
+    roleBadge.hidden = false;
+    logout.hidden = false;
+  }
+
+  function lock(message) {
+    authorized = false;
+    document.body.classList.add('locked');
+    gate.hidden = false;
+    roleBadge.hidden = true;
+    logout.hidden = true;
+    setError(message || '');
+    setTimeout(() => keyInput.focus(), 30);
+  }
+
+  async function check() {
+    try {
+      const res = await fetch('/api/auth', { cache: 'no-store' });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      unlock(data.role);
+    } catch {
+      lock();
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const key = keyInput.value.trim();
+    if (!key) return setError('Введи ключ');
+
+    submit.disabled = true;
+    submit.textContent = 'Проверяю…';
+    setError('');
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ key }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Неверный ключ');
+      unlock(data.role);
+    } catch (err) {
+      setError(err.message === 'Failed to fetch' ? 'Сервер недоступен' : err.message);
+    } finally {
+      submit.disabled = false;
+      submit.textContent = 'Войти';
+    }
+  });
+
+  logout.addEventListener('click', async () => {
+    try { await fetch('/api/auth', { method: 'DELETE' }); } catch {}
+    lock();
+  });
+
+  window.uncAuth = { lock, isAuthorized: () => authorized };
+
+  check();
+})();
+</script>
 
 <script>
 (function () {
@@ -702,8 +885,8 @@
     obfSyncWrap.hidden = !obfOn.checked || mode !== 'sync';
     if (mode === 'sync') {
       $('obf-note').textContent = hasSecret
-        ? 'Скрывает адрес через /r/токен в cookie-sync'
-        : 'Скрывает адрес через /r/токен · без REDIRECT_SECRET ключ встроенный';
+        ? 'Прячет адрес «Куда вернуть пользователя» через /r/токен'
+        : 'Прячет адрес «Куда вернуть пользователя» · ключ встроенный';
     } else {
       $('obf-note').textContent = hasSecret
         ? 'Прячет целевой адрес внутри токена'
@@ -748,7 +931,7 @@
     $('sync-count').hidden = !sync;
     slugInput.disabled = sync || !storeOn;
     const targetParent = sync ? $('gen-sync') : $('gen-redirect');
-    const beforeEl = sync ? $('sync-hint') : $('redirect-hint');
+    const beforeEl = sync ? $('sync-actions') : $('redirect-actions');
     targetParent.insertBefore(obfBox, beforeEl);
     updateObfUi();
   }
@@ -772,14 +955,89 @@
 
   const syncUrlInput = $('sync-url');
   const syncUrlClear = $('sync-url-clear');
+  const syncUrlObf = $('sync-url-obf');
+  const syncUrlUndo = $('sync-url-undo');
+  const syncStatusEl = $('sync-status');
+  let syncProgrammatic = false;
+
+  function setSyncStatus(text, kind) {
+    syncStatusEl.textContent = text || '';
+    syncStatusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function updateSyncUrlControls() {
+    const hasVal = syncUrlInput.value.trim().length > 0;
+    syncUrlClear.hidden = !hasVal;
+    syncUrlObf.disabled = !hasVal;
+    syncUrlUndo.hidden = !syncUrlInput.dataset.orig;
+  }
+
   syncUrlInput.addEventListener('input', () => {
-    syncUrlClear.hidden = syncUrlInput.value.trim().length === 0;
+    if (!syncProgrammatic) syncUrlInput.dataset.orig = '';
+    updateSyncUrlControls();
   });
+
   syncUrlClear.onclick = () => {
+    syncUrlInput.dataset.orig = '';
     syncUrlInput.value = '';
     syncUrlInput.dispatchEvent(new Event('input'));
     syncUrlInput.focus();
   };
+
+  syncUrlUndo.onclick = () => {
+    const orig = syncUrlInput.dataset.orig || '';
+    if (!orig) return;
+    syncUrlInput.dataset.orig = '';
+    syncProgrammatic = true;
+    syncUrlInput.value = orig;
+    syncUrlInput.dispatchEvent(new Event('input'));
+    syncProgrammatic = false;
+    setSyncStatus('');
+    toast('Возвращена исходная ссылка');
+  };
+
+  syncUrlObf.onclick = async () => {
+    const raw = syncUrlInput.value.trim();
+    if (!raw) return setSyncStatus('Вставь адрес в поле «Куда вернуть пользователя».', 'err');
+
+    syncUrlObf.disabled = true;
+    syncUrlObf.textContent = 'Шифрую…';
+    setSyncStatus('');
+
+    try {
+      const res = await fetch('/api/make', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          urls: [raw],
+          mode: 'redirect',
+          obfuscate: true,
+          obfuscationLevel: obfLevel.value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status));
+      const made = data.links && data.links[0];
+      if (!made || !made.url) throw new Error('Нужен корректный http/https-адрес');
+
+      if (!syncUrlInput.dataset.orig) syncUrlInput.dataset.orig = raw;
+      syncProgrammatic = true;
+      syncUrlInput.value = made.url;
+      syncUrlInput.dispatchEvent(new Event('input'));
+      syncProgrammatic = false;
+
+      const obfLabels = { light: 'лёгкая', medium: 'средняя', max: 'максимальная' };
+      const lvl = obfLabels[data.obfuscation] || data.obfuscation;
+      setSyncStatus('Адрес «Куда вернуть пользователя» обфусцирован (' + lvl + ').', 'ok');
+      toast('Ссылка возврата обфусцирована');
+    } catch (err) {
+      setSyncStatus('Ошибка: ' + err.message, 'err');
+    } finally {
+      syncUrlObf.textContent = 'Обфусцировать';
+      updateSyncUrlControls();
+    }
+  };
+  updateSyncUrlControls();
 
   fetch('/api/config')
     .then((r) => r.json())
@@ -839,6 +1097,64 @@
     }
   }
 
+  const OBF_LABELS = { light: 'лёгкая', medium: 'средняя', max: 'максимальная' };
+
+  async function obfuscateItem(item, level, levelButtons, trigger) {
+    const source = item.mode === 'sync' ? (item.syncUrl || item.link) : item.target;
+    if (!source) return toast('Нет адреса для обфускации');
+
+    const mode = item.mode === 'page' ? 'page' : 'redirect';
+    levelButtons.forEach((b) => { b.disabled = true; });
+    trigger.disabled = true;
+
+    try {
+      const res = await fetch('/api/make', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          urls: [source],
+          mode,
+          obfuscate: true,
+          obfuscationLevel: level,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status));
+      const made = (data.links || []).find((l) => l.url);
+      if (!made) throw new Error('Не удалось обфусцировать ссылку');
+
+      const entry = item.mode === 'sync'
+        ? {
+          link: made.url,
+          target: item.target,
+          mode: 'sync',
+          name: item.name,
+          syncUrl: source,
+          token: made.token,
+          obfuscation: made.obfuscation,
+          obfuscationMode: 'wrap',
+          at: Date.now(),
+        }
+        : {
+          link: made.url,
+          target: item.target,
+          mode,
+          token: made.token,
+          obfuscation: made.obfuscation,
+          at: Date.now(),
+        };
+
+      history.unshift(entry);
+      save();
+      render();
+      toast('Обфусцировано: ' + OBF_LABELS[level]);
+    } catch (err) {
+      toast(err.message);
+      levelButtons.forEach((b) => { b.disabled = false; });
+      trigger.disabled = false;
+    }
+  }
+
   function isItemObf(item) {
     if (item.obfuscation && item.obfuscation !== 'none') return true;
     return typeof item.token === 'string' && /^(o1|o2|s1)\./.test(item.token);
@@ -873,6 +1189,7 @@
     if (kind === 'copy') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
     if (kind === 'ok') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
     if (kind === 'stat') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-6M12 20V8M19 20v-9"/></svg>';
+    if (kind === 'lock') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
   }
 
@@ -974,6 +1291,10 @@
           try {
             const r = await fetch('/api/stats?token=' + encodeURIComponent(item.token));
             const d = await r.json();
+            if (r.status === 401) {
+              window.uncAuth.lock('Сессия истекла, войди заново.');
+              throw new Error('Нужен ключ доступа');
+            }
             if (!r.ok) throw new Error(d.message || d.error || ('HTTP ' + r.status));
             const clicks = d.stats && d.stats[0] ? d.stats[0].clicks : 0;
             item.clicks = clicks;
@@ -993,6 +1314,48 @@
         };
         acts.append(stat);
       }
+
+      const obfBtn = document.createElement('button');
+      obfBtn.className = 'icon-act obf-act';
+      obfBtn.title = 'Обфусцировать эту ссылку';
+      obfBtn.setAttribute('aria-label', 'Обфусцировать эту ссылку');
+      obfBtn.innerHTML = iconSvg('lock');
+
+      const obfPanel = document.createElement('div');
+      obfPanel.className = 'obf-panel';
+      obfPanel.hidden = true;
+
+      const obfLabel = document.createElement('span');
+      obfLabel.className = 'obf-panel-label';
+      obfLabel.textContent = item.mode === 'sync'
+        ? 'Обфусцировать ссылку партнёра'
+        : 'Обфусцировать адрес';
+      obfPanel.append(obfLabel);
+
+      const levels = document.createElement('div');
+      levels.className = 'obf-levels';
+      const levelButtons = [];
+      [
+        ['light', 'Лёгкая', 'o1'],
+        ['medium', 'Средняя', 'o2'],
+        ['max', 'Максимальная', 's1'],
+      ].forEach(([value, text, code]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.innerHTML = text + '<span>' + code + '</span>';
+        b.onclick = () => obfuscateItem(item, value, levelButtons, obfBtn);
+        levelButtons.push(b);
+        levels.append(b);
+      });
+      obfPanel.append(levels);
+
+      obfBtn.onclick = () => {
+        const open = obfPanel.hidden;
+        obfPanel.hidden = !open;
+        obfBtn.classList.toggle('on', open);
+        li.classList.toggle('obf-open', open);
+      };
+      acts.append(obfBtn);
 
       const copyBtn = document.createElement('button');
       copyBtn.className = 'icon-act';
@@ -1045,7 +1408,7 @@
       sub.textContent = item.syncUrl ? '↳ ' + item.syncUrl + ' → ' + item.target : '↳ ' + item.target;
       sub.title = item.target;
 
-      li.append(top, a, sub);
+      li.append(top, a, sub, obfPanel);
       list.appendChild(li);
     });
   }
@@ -1079,6 +1442,10 @@
       });
       const data = await res.json();
 
+      if (res.status === 401) {
+        window.uncAuth.lock('Сессия истекла, войди заново.');
+        throw new Error('Нужен ключ доступа');
+      }
       if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status));
 
       const ok = data.links.filter((l) => l.url);
@@ -1177,11 +1544,15 @@
     });
 
   async function request() {
-    const url = $('sync-url').value.trim();
-    if (!url) return setStatus('Вставь целевой адрес.', 'err');
+    const syncEl = $('sync-url');
+    const rawUrl = syncEl.value.trim();
+    if (!rawUrl) return setStatus('Вставь целевой адрес.', 'err');
 
+    const orig = syncEl.dataset.orig || '';
     const check = $('sync-do-check').checked;
     const obfuscate = $('obf-on').checked;
+    const obfuscationMode = $('obf-sync-mode').value;
+    const url = orig && obfuscate && obfuscationMode === 'target' ? orig : rawUrl;
     const limit = Math.min(MAX_ITEMS, Math.max(1, parseInt($('sync-limit').value, 10) || 1));
     const payload = {
       url,
@@ -1193,7 +1564,7 @@
       check,
       obfuscate,
       obfuscationLevel: $('obf-level').value,
-      obfuscationMode: $('obf-sync-mode').value,
+      obfuscationMode,
     };
 
     const btn = $('sync-generate');
@@ -1208,12 +1579,16 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json();
+      if (res.status === 401) {
+        window.uncAuth.lock('Сессия истекла, войди заново.');
+        throw new Error('Нужен ключ доступа');
+      }
       if (!res.ok) throw new Error(data.message || data.error || 'HTTP ' + res.status);
 
       const items = data.items || [];
       window.uncHistory.add(items.map((item) => ({
         link: item.url,
-        target: data.target || url,
+        target: orig || data.target || url,
         syncUrl: item.syncUrl,
         mode: 'sync',
         name: item.name,

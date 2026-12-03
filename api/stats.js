@@ -1,6 +1,9 @@
 import { kvMGet, storeReady } from '../lib/store.js';
+import { requireAuth } from '../lib/auth.js';
 
 export default async function handler(req, res) {
+  if (!requireAuth(req, res)) return;
+
   if (!storeReady()) {
     return res.status(503).json({
       error: 'store_not_configured',

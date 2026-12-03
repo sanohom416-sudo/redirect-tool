@@ -2,6 +2,7 @@ import { encode, OBFUSCATION_LEVELS } from '../lib/token.js';
 import { kvSet, storeReady } from '../lib/store.js';
 import { shorten, shortenerReady, shortenerLabel } from '../lib/shorten.js';
 import { readBody, requestOrigin, bad } from '../lib/http.js';
+import { requireAuth } from '../lib/auth.js';
 
 const MAX_URLS = 200;
 const MAX_URL_LENGTH = 2048;
@@ -23,6 +24,8 @@ function normalize(value) {
 }
 
 export default async function handler(req, res) {
+  if (!requireAuth(req, res)) return;
+
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return bad(res, 405, 'method_not_allowed', 'Только POST');
